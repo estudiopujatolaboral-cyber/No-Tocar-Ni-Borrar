@@ -186,12 +186,13 @@ input:focus, select:focus { border-color: transparent; }
 .estado.pendiente { background: #fbf0d9; color: var(--warn); }
 .estado.rechazada { background: #f8e1de; color: var(--bad); }
 
-/* Clientes: agregar, editar, dar de baja y eliminar */
-.btn.bloque.mt-chico { margin-top: 10px; }
+/* Clientes: agregar, cambiar datos y dar de baja (en el ingreso) */
+.gestion { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.gestion-tit { margin: 0 0 10px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.gestion .btn { width: 100%; }
+.gestion-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .btn.peligro-sec { color: var(--bad); }
 .btn.peligro-sec:hover { border-color: var(--bad); color: var(--bad); }
-.zona-baja { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
-.zona-baja .btn { width: 100%; }
 .sheet .in.in-ancho { max-width: 640px; }
 .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .grid-form .ancho { grid-column: 1 / -1; }

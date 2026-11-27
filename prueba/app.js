@@ -1,8 +1,8 @@
 /* Facturá Fácil — página web del estudio (versión de prueba).
    La usa el personal del estudio: entra con el CUIT y la contraseña de un cliente y hace sus facturas.
-   Desde el ingreso se agregan clientes nuevos; adentro, en "Datos del cliente", se editan sus datos, se
-   cambia la contraseña, se lo da de baja o se lo elimina (solo si no tiene facturas). Para reactivar a un
-   cliente dado de baja, se entra con su CUIT y contraseña.
+   En el ingreso, junto a "Agregar cliente", están "Cambiar datos" (también la contraseña) y "Dar de baja":
+   piden el CUIT y la contraseña del cliente. La baja borra al cliente si no tiene facturas; si tiene, se
+   conservan y no se le puede facturar más. Para reactivarlo, se entra con su CUIT y contraseña.
    Cada cliente tiene las facturas que le corresponden según su condición frente al IVA:
    Responsable Inscripto (o autónomo) → A y B; Monotributista o Exento → C.
    Las respuestas las da simulador.js (no hay servidor ni conexión con ARCA). */
@@ -30,7 +30,8 @@ const TIPO_HINT = {
 const letrasTxt = (tipos, une) => 'Factura ' + tipos.map(t => t.letra).join(une);
 
 let token = null, me = null, params = null, ultimaFactura = null, receptores = [], facturasCache = [];
-let recienEmitida = false, editando = false;
+let recienEmitida = false;
+let accion = null, acceso = null; // "Cambiar datos" o "Dar de baja": el CUIT y la contraseña del cliente que se está modificando
 try { token = localStorage.getItem('ff_token'); } catch (e) {}
 
 async function api(path, opts = {}) {
@@ -38,7 +39,9 @@ async function api(path, opts = {}) {
     ...opts,
     headers: {'Content-Type': 'application/json', ...(token ? {Authorization: 'Bearer ' + token} : {}), ...(opts.headers || {})},
   });
-  if (r.status === 401 && !path.startsWith('/auth/')) { salir(false); throw new Error('La sesión venció. Ingresá de nuevo.'); }
+  // En el ingreso y en los clientes, 401 es CUIT o contraseña mal escritos; en lo demás, que venció la sesión
+  const publica = path.startsWith('/auth/') || path.startsWith('/clientes');
+  if (r.status === 401 && !publica) { salir(false); throw new Error('La sesión venció. Ingresá de nuevo.'); }
   if (!r.ok) {
     let msg = 'Error ' + r.status;
     try { const j = await r.json(); msg = typeof j.detail === 'string' ? j.detail : (j.detail?.[0]?.msg || msg); } catch (e) {}
@@ -123,11 +126,7 @@ function pintarCliente() {
   $('#uCuit').textContent = 'CUIT ' + fmtCuit(me.cuit);
   $('#cuentaTxt').innerHTML = `<b style="color:var(--ink)">${esc(me.razon_social)}</b><br>CUIT ${esc(fmtCuit(me.cuit))} · Punto de venta ${me.punto_venta}`
     + `<br>${esc(me.condicion_iva)} · Emite ${esc(letrasTxt(me.tipos_cbte, ' y '))}`;
-  $('#btnEliminar').hidden = me.facturas_emitidas > 0; // solo se elimina un cliente sin facturas
 }
-
-// Al abrir "Datos del cliente" se traen sus datos al día (por ejemplo, si ya tiene facturas no se puede eliminar)
-$('#usuario').addEventListener('click', async () => { try { me = await api('/me'); pintarCliente(); } catch (e) { /* sin cambios */ } });
 
 function salir(aviso = true) {
   token = null; me = null; try { localStorage.removeItem('ff_token'); } catch (e) {}
@@ -139,33 +138,73 @@ $('#btnReiniciar').onclick = () => {
   Simulador.reiniciar(); salir(false); toast('Datos de prueba reiniciados');
 };
 
-/* ---------- Agregar y editar cliente ---------- */
-// Categoría y tope solo aplican al monotributo; la contraseña se pide solo al agregar
-function camposCondicion() { const mono = $('#cCond').value === 'Responsable Monotributo'; $$('.solo-mono').forEach(d => d.hidden = !mono); }
-$('#cCond').onchange = camposCondicion;
-function abrirFormCliente(edicion) {
-  editando = edicion;
-  const f = $('#fCli'); f.reset();
-  $$('.solo-alta').forEach(d => d.hidden = edicion);
-  $('#cPw').required = $('#cPw2').required = !edicion;
-  $('#cCuit').disabled = edicion;
-  if (edicion) {
-    for (const el of f.elements) if (el.name && me[el.name] != null) el.value = me[el.name];
-    $('#cCuit').value = fmtCuit(me.cuit);
-  }
-  $('#mCliTit').textContent = edicion ? 'Editar datos de ' + me.razon_social : 'Agregar cliente';
-  $('#btnGuardarCli').textContent = edicion ? 'Guardar' : 'Agregar y entrar a facturar';
-  camposCondicion(); cerrarSheets(); abrir('mCli');
-  (edicion ? $('#cNombre') : $('#cCuit')).focus();
+/* ---------- Clientes (en el ingreso): agregar, cambiar datos y dar de baja ---------- */
+// "Cambiar datos" y "Dar de baja" primero piden el CUIT y la contraseña del cliente
+function pedirAcceso(que) {
+  accion = que; acceso = null;
+  $('#fAcceso').reset();
+  $('#accTit').textContent = que === 'baja' ? 'Dar de baja un cliente' : 'Cambiar datos de un cliente';
+  $('#btnAcceso').textContent = que === 'baja' ? 'Continuar' : 'Ver sus datos';
+  $('#aCuit').value = $('#lCuit').value; $('#aPw').value = $('#lPw').value; // si ya los escribió en el ingreso
+  cerrarSheets(); abrir('acceso');
+  (!$('#aCuit').value ? $('#aCuit') : !$('#aPw').value ? $('#aPw') : $('#btnAcceso')).focus();
 }
-$('#btnAgregar').onclick = () => abrirFormCliente(false);
-$('#btnEditar').onclick = () => abrirFormCliente(true);
+$('#btnCambiar').onclick = () => pedirAcceso('editar');
+$('#btnBajaCli').onclick = () => pedirAcceso('baja');
+$('#fAcceso').addEventListener('submit', async e => {
+  e.preventDefault();
+  const cuit = $('#aCuit').value.replace(/\D/g, ''), password = $('#aPw').value;
+  let cli;
+  try { cli = await api('/clientes/acceso', {method: 'POST', body: JSON.stringify({usuario: cuit, password})}); }
+  catch (err) { toast(err.message); return; }
+  acceso = {cuit, password};
+  if (accion === 'editar') { abrirFormCliente(cli); return; }
+  darDeBaja(cli);
+});
+
+// Baja: sin facturas se borra por completo; con facturas se conservan y no se le puede facturar más
+async function darDeBaja(cli) {
+  const n = cli.facturas_emitidas, quien = `${cli.razon_social} (CUIT ${fmtCuit(cli.cuit)})`;
+  if (n && !cli.activo) return toast(`${cli.razon_social} ya está dado de baja`);
+  const msg = n
+    ? `¿Dar de baja a ${quien}?\n\n• Tiene ${n} ${n === 1 ? 'factura' : 'facturas'}: quedan guardadas.\n• No se le van a poder hacer más facturas.\n• Para reactivarlo, se ingresa con su CUIT y contraseña.`
+    : `¿Dar de baja a ${quien}?\n\nNo tiene facturas, así que se borra por completo. No se puede deshacer.`;
+  if (!confirm(msg + '\n\nOjo: si deja el estudio, tiene que revocar en ARCA la delegación de "Facturación Electrónica".')) return;
+  try {
+    const r = await api(`/clientes/${acceso.cuit}/baja`, {method: 'POST', body: JSON.stringify({password: acceso.password})});
+    cerrarSheets(); acceso = null; $('#lCuit').value = ''; $('#lPw').value = '';
+    toast(r.eliminado ? `Se dio de baja y se borró a ${r.nombre}` : `Se dio de baja a ${r.nombre}. Sus facturas quedan guardadas.`);
+  } catch (err) { toast(err.message); }
+}
+
+// Formulario del cliente. Sin cliente: agregar (pide contraseña). Con cliente: cambiar sus datos (contraseña nueva opcional).
+function camposCondicion() { const mono = $('#cCond').value === 'Responsable Monotributo'; $$('.solo-mono').forEach(d => d.hidden = !mono); } // categoría y tope: solo monotributo
+$('#cCond').onchange = camposCondicion;
+function abrirFormCliente(cli) {
+  const f = $('#fCli'); f.reset();
+  f.dataset.modo = cli ? 'editar' : 'alta';
+  $('#cPw').required = $('#cPw2').required = !cli;
+  $('#cCuit').disabled = !!cli;
+  $('#cPwLbl').textContent = cli ? 'Contraseña nueva (opcional)' : 'Contraseña para entrar (mín. 6)';
+  $('#cPw2Lbl').textContent = cli ? 'Repetir contraseña nueva' : 'Repetir contraseña';
+  $('#cPwHint').textContent = (cli ? 'Dejala vacía para que siga la misma. ' : 'Es la contraseña para entrar a esta página con el CUIT del cliente. ')
+    + 'No es la clave fiscal de ARCA.';
+  if (cli) {
+    for (const el of f.elements) if (el.name && el.name !== 'password' && cli[el.name] != null) el.value = cli[el.name];
+    $('#cCuit').value = fmtCuit(cli.cuit);
+  }
+  $('#mCliTit').textContent = cli ? 'Cambiar datos de ' + cli.razon_social : 'Agregar cliente';
+  $('#btnGuardarCli').textContent = cli ? 'Guardar cambios' : 'Agregar y entrar a facturar';
+  camposCondicion(); cerrarSheets(); abrir('mCli');
+  (cli ? $('#cNombre') : $('#cCuit')).focus();
+}
+$('#btnAgregar').onclick = () => abrirFormCliente(null);
 $('#fCli').addEventListener('submit', async e => {
   e.preventDefault();
-  if (!editando && $('#cPw').value !== $('#cPw2').value) return toast('Las contraseñas no coinciden');
+  if ($('#cPw').value !== $('#cPw2').value) return toast('Las contraseñas no coinciden');
   const d = {};
   for (const el of e.target.elements) {
-    if (!el.name || el.disabled || (editando && el.name === 'password')) continue;
+    if (!el.name || el.disabled) continue;
     let v = el.value;
     if (el.name === 'punto_venta' || el.name === 'concepto') v = parseInt(v, 10);
     else if (el.name === 'tope_anual') v = parseFloat(v || 0);
@@ -173,39 +212,21 @@ $('#fCli').addEventListener('submit', async e => {
     d[el.name] = v;
   }
   try {
-    if (editando) {
-      me = await api('/me', {method: 'PATCH', body: JSON.stringify(d)});
-      pintarCliente(); cerrar($('#mCli')); toast('Datos actualizados'); render();
+    if (e.target.dataset.modo === 'editar') {
+      const {password: nueva, ...datos} = d;
+      const body = {...datos, password: acceso.password, ...(nueva ? {nueva_password: nueva} : {})};
+      const cli = await api(`/clientes/${acceso.cuit}`, {method: 'PATCH', body: JSON.stringify(body)});
+      cerrarSheets(); acceso = null;
+      if (nueva) $('#lPw').value = '';
+      toast(`Se guardaron los datos de ${cli.razon_social}` + (nueva ? ' y su contraseña nueva' : '') + `: emite ${letrasTxt(cli.tipos_cbte, ' y ')}`);
     } else {
       const r = await api('/clientes', {method: 'POST', body: JSON.stringify(d)});
-      guardarToken(r.token); cerrar($('#mCli'));
+      guardarToken(r.token); cerrarSheets();
       toast(`Se agregó a ${r.cliente.razon_social}: emite ${letrasTxt(r.cliente.tipos_cbte, ' y ')}`);
       await entrar();
     }
   } catch (err) { toast(err.message); }
 });
-
-/* ---------- Contraseña, baja y eliminación ---------- */
-$('#btnCambiarClave').onclick = () => { cerrarSheets(); $('#fClave').reset(); abrir('clave'); $('#cAct').focus(); };
-$('#fClave').addEventListener('submit', async e => {
-  e.preventDefault();
-  try {
-    await api('/me/clave', {method: 'POST', body: JSON.stringify({actual: $('#cAct').value, nueva: $('#cNue').value})});
-    cerrar($('#clave')); toast('Contraseña actualizada');
-  } catch (err) { toast(err.message); }
-});
-// Baja: no se le pueden hacer facturas, pero las que tiene se conservan. Se reactiva entrando con su contraseña.
-$('#btnBaja').onclick = async () => {
-  if (!confirm(`¿Dar de baja a ${me.razon_social}?\n\n• No se le van a poder hacer facturas.\n• Sus facturas quedan guardadas.\n• Para reactivarlo, se entra con su CUIT y contraseña.\n\nOjo: la autorización en ARCA sigue vigente. Si deja el estudio, tiene que revocar la delegación de "Facturación Electrónica".`)) return;
-  const nombre = me.razon_social;
-  try { await api('/me/baja', {method: 'POST'}); salir(false); toast('Se dio de baja a ' + nombre); } catch (err) { toast(err.message); }
-};
-// Eliminar: solo un cliente sin facturas (por ejemplo, cargado por error)
-$('#btnEliminar').onclick = async () => {
-  if (!confirm(`¿Eliminar definitivamente a ${me.razon_social} (CUIT ${fmtCuit(me.cuit)})?\n\nNo tiene facturas, así que se borra por completo. No se puede deshacer.`)) return;
-  const nombre = me.razon_social;
-  try { await api('/me', {method: 'DELETE'}); salir(false); toast('Se eliminó a ' + nombre); } catch (err) { toast(err.message); }
-};
 
 /* ---------- Inicio ---------- */
 const fila = f => {
@@ -250,7 +271,7 @@ function pintarMedidor() {
     $('#meterLbl').textContent = 'Facturado últimos 12 meses';
     $('#fact12').textContent = fmt(me.facturado_12m);
     $('#meterTxt').textContent = me.condicion_iva === 'Responsable Monotributo'
-      ? 'Falta cargar el tope de su categoría (en "Editar datos del cliente").'
+      ? 'Falta cargar el tope de su categoría: salí y usá "Cambiar datos" en el ingreso.'
       : 'Por ser exento, sus facturas C no llevan IVA.';
   }
 }

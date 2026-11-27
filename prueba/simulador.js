@@ -1,8 +1,9 @@
 /* Simulador del servidor de Facturá Fácil (versión de prueba).
    Hace de servidor y de ARCA para que la página funcione abriendo el archivo, sin servidor ni conexión.
    La usa el personal del estudio: entra con el CUIT y la contraseña de un cliente y factura a su nombre.
-   Desde el ingreso también se agregan clientes nuevos; adentro se editan sus datos, se lo da de baja o
-   se lo elimina (solo si no tiene facturas). Un cliente dado de baja se reactiva entrando con su contraseña.
+   Desde el ingreso también se agregan clientes, se cambian sus datos y se los da de baja (con su CUIT y
+   contraseña). La baja borra al cliente si no tiene facturas; si tiene, se conservan y no se le puede
+   facturar más. Un cliente dado de baja se reactiva entrando con su contraseña.
    Cada cliente emite las facturas que le corresponden según su condición frente al IVA (ver EMISORES):
    Responsable Inscripto → A y B; Monotributo o Exento → C.
    Validaciones como app/services/facturacion.py y PDF con el diseño de app/services/pdf.py (facturafacil).
@@ -392,8 +393,8 @@
     const body = opts.body ? JSON.parse(opts.body) : {}, headers = opts.headers || {};
     let m;
     // CUIT y contraseña del cliente
-    const credenciales = () => {
-      const cta = db.cuentas[String(body.usuario || '').replace(/\D/g, '')];
+    const credenciales = (cuit = body.usuario) => {
+      const cta = db.cuentas[String(cuit || '').replace(/\D/g, '')];
       if (!cta || body.password !== cta.cliente.password) throw new ErrorHttp(401, 'CUIT o contraseña incorrectos');
       return cta;
     };
@@ -430,6 +431,23 @@
       db.cuentas[cuit] = { cliente: c, receptores: [], facturas: [] };
       return { ...abrirSesion(db.cuentas[cuit]), cliente: clienteDict(db.cuentas[cuit]) };
     }
+    // Cambiar datos y dar de baja, desde el ingreso con el CUIT y la contraseña del cliente (sin entrar a facturar)
+    if (path === '/api/clientes/acceso' && metodo === 'POST') return clienteDict(credenciales());
+    if ((m = path.match(/^\/api\/clientes\/(\d+)$/)) && metodo === 'PATCH') {
+      const cta = credenciales(m[1]), c = cta.cliente;
+      const nueva = body.nueva_password ? String(body.nueva_password) : '';
+      if (nueva && nueva.length < 6) throw new ErrorHttp(422, 'La contraseña nueva tiene que tener al menos 6 caracteres');
+      aplicarDatos(c, body, false);
+      if (nueva) { c.password = nueva; cerrarSesiones(c.cuit); }
+      guardar(); return clienteDict(cta);
+    }
+    if ((m = path.match(/^\/api\/clientes\/(\d+)\/baja$/)) && metodo === 'POST') {
+      const cta = credenciales(m[1]), c = cta.cliente, n = cta.facturas.length;
+      if (!n) { delete db.cuentas[c.cuit]; cerrarSesiones(c.cuit); guardar(); return { eliminado: true, nombre: c.razon_social }; } // sin facturas: se borra
+      if (c.activo === false) throw new ErrorHttp(409, `${c.razon_social} ya está dado de baja`);
+      c.activo = false; c.baja_en = new Date().toISOString(); cerrarSesiones(c.cuit); guardar(); // sus facturas se conservan
+      return { eliminado: false, nombre: c.razon_social, facturas: n };
+    }
     if (path === '/api/parametros') {
       return {
         condiciones_venta: CONDICIONES_VENTA,
@@ -447,20 +465,6 @@
     if (c.activo === false) throw new ErrorHttp(401, `${c.razon_social} está dado de baja`);
 
     if (path === '/api/me' && metodo === 'GET') return clienteDict(cta);
-    if (path === '/api/me' && metodo === 'PATCH') { aplicarDatos(c, body, false); guardar(); return clienteDict(cta); } // editar datos
-    if (path === '/api/me/clave' && metodo === 'POST') {
-      if (body.actual !== c.password) throw new ErrorHttp(400, 'La contraseña actual no es correcta');
-      if (String(body.nueva || '').length < 6) throw new ErrorHttp(422, 'La contraseña nueva tiene que tener al menos 6 caracteres');
-      c.password = body.nueva; guardar(); return { ok: true };
-    }
-    if (path === '/api/me/baja' && metodo === 'POST') { // no se le puede facturar; sus facturas se conservan
-      c.activo = false; c.baja_en = new Date().toISOString(); cerrarSesiones(c.cuit); guardar(); return { ok: true };
-    }
-    if (path === '/api/me' && metodo === 'DELETE') { // solo si no tiene facturas
-      const n = cta.facturas.length;
-      if (n) throw new ErrorHttp(409, `No se puede eliminar: tiene ${n} ${n === 1 ? 'factura' : 'facturas'}, que hay que conservar. Dalo de baja.`);
-      delete db.cuentas[c.cuit]; cerrarSesiones(c.cuit); guardar(); return { ok: true };
-    }
     if (path === '/api/receptores' && metodo === 'GET') return cta.receptores.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     if (path === '/api/facturas' && metodo === 'GET') {
       const limite = Math.min(+(u.searchParams.get('limite') || 50), 1000);

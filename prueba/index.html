@@ -44,14 +44,21 @@
           <span class="eyebrow">Uso interno del estudio</span>
           <h1>Facturá Fácil</h1>
           <p>Ingresá con el CUIT y la contraseña del cliente para hacer sus facturas. Según su condición frente al IVA aparecen las que le corresponden.</p>
-          <p class="nota-fiscal">Responsable Inscripto o autónomo: Factura A y B · Monotributista o Exento: Factura C. ¿El cliente todavía no está cargado? Agregalo con el botón de abajo del formulario.</p>
+          <p class="nota-fiscal">Responsable Inscripto o autónomo: Factura A y B · Monotributista o Exento: Factura C. Debajo del ingreso se agregan clientes, se cambian sus datos o se los da de baja.</p>
         </div>
         <form class="panel login-form" id="fLogin">
           <h2>Ingresar</h2>
           <label for="lCuit">CUIT del cliente</label><input id="lCuit" inputmode="numeric" autocomplete="username" placeholder="20-12345678-9" required>
           <label for="lPw">Contraseña</label><input id="lPw" type="password" autocomplete="current-password" required>
-          <button class="btn bloque" type="submit">Ingresar</button>
-          <button class="btn sec bloque mt-chico" type="button" id="btnAgregar">+ Agregar cliente</button>
+          <button class="btn bloque" type="submit">Ingresar a facturar</button>
+          <div class="gestion">
+            <p class="gestion-tit">Clientes</p>
+            <button class="btn sec" type="button" id="btnAgregar">+ Agregar cliente</button>
+            <div class="gestion-2">
+              <button class="btn sec" type="button" id="btnCambiar">Cambiar datos</button>
+              <button class="btn sec peligro-sec" type="button" id="btnBajaCli">Dar de baja</button>
+            </div>
+          </div>
           <div class="demo">
             <p>Versión de prueba · clientes de ejemplo (contraseña <b>prueba123</b>)</p>
             <button type="button" class="demo-cuenta" data-cuit="20-12345678-6"><b>Martín Gómez · Monotributista</b><span>20-12345678-6 · Factura C</span></button>
@@ -161,23 +168,32 @@
   </div>
 </footer>
 
-<!-- Datos del cliente: editar, contraseña, salir, baja y eliminar -->
+<!-- Datos del cliente con el que se está facturando -->
 <div class="sheet" id="cuenta"><div class="in">
   <h3>Datos del cliente</h3>
   <p id="cuentaTxt"></p>
   <div class="pila">
-    <button class="btn sec" type="button" id="btnEditar">Editar datos del cliente</button>
-    <button class="btn sec" type="button" id="btnCambiarClave">Cambiar contraseña</button>
     <button class="btn" type="button" id="btnSalir">Salir / cambiar de cliente</button>
   </div>
-  <div class="zona-baja">
-    <button class="btn sec peligro-sec" type="button" id="btnBaja">Dar de baja este cliente</button>
-    <button class="btn sec peligro-sec" type="button" id="btnEliminar" hidden>Eliminar este cliente</button>
-  </div>
+  <p class="hint">Para cambiar sus datos o darlo de baja, salí y usá los botones del ingreso, junto a "Agregar cliente".</p>
   <button class="reset" type="button" id="btnReiniciar">Reiniciar los datos de prueba</button>
 </div></div>
 
-<!-- Agregar / editar cliente -->
+<!-- Cambiar datos o dar de baja: primero se pide el CUIT y la contraseña del cliente -->
+<div class="sheet" id="acceso"><div class="in">
+  <form id="fAcceso">
+    <h3 id="accTit">Cambiar datos de un cliente</h3>
+    <p>Ingresá el CUIT y la contraseña del cliente.</p>
+    <label for="aCuit">CUIT del cliente</label><input id="aCuit" inputmode="numeric" autocomplete="username" placeholder="20-12345678-9" required>
+    <label for="aPw">Contraseña</label><input id="aPw" type="password" autocomplete="current-password" required>
+    <div class="pila separada">
+      <button class="btn" type="submit" id="btnAcceso">Continuar</button>
+      <button class="btn sec" type="button" data-close>Cancelar</button>
+    </div>
+  </form>
+</div></div>
+
+<!-- Agregar cliente / cambiar sus datos -->
 <div class="sheet" id="mCli"><div class="in in-ancho">
   <form id="fCli">
     <h3 id="mCliTit">Agregar cliente</h3>
@@ -198,26 +214,12 @@
       <div class="solo-mono"><label for="cCat">Categoría</label><input id="cCat" name="categoria" maxlength="2"></div>
       <div class="solo-mono"><label for="cTope">Tope anual de la categoría ($)</label><input id="cTope" name="tope_anual" type="number" step="0.01" min="0"></div>
       <div><label for="cIni">Inicio de actividades</label><input id="cIni" name="inicio_actividades" type="date"></div>
-      <div class="solo-alta"><label for="cPw">Contraseña para entrar (mín. 6)</label><input id="cPw" name="password" type="password" minlength="6" autocomplete="new-password"></div>
-      <div class="solo-alta"><label for="cPw2">Repetir contraseña</label><input id="cPw2" type="password" minlength="6" autocomplete="new-password"></div>
+      <div><label for="cPw" id="cPwLbl">Contraseña para entrar (mín. 6)</label><input id="cPw" name="password" type="password" minlength="6" autocomplete="new-password"></div>
+      <div><label for="cPw2" id="cPw2Lbl">Repetir contraseña</label><input id="cPw2" type="password" minlength="6" autocomplete="new-password"></div>
     </div>
-    <p class="hint solo-alta">Es la contraseña para entrar a esta página con el CUIT del cliente. No es la clave fiscal de ARCA.</p>
+    <p class="hint" id="cPwHint"></p>
     <div class="pila separada">
       <button class="btn" type="submit" id="btnGuardarCli">Guardar</button>
-      <button class="btn sec" type="button" data-close>Cancelar</button>
-    </div>
-  </form>
-</div></div>
-
-<!-- Cambiar contraseña -->
-<div class="sheet" id="clave"><div class="in">
-  <form id="fClave">
-    <h3>Cambiar contraseña</h3>
-    <p>La contraseña con la que se entra con el CUIT de este cliente.</p>
-    <label for="cAct">Contraseña actual</label><input id="cAct" type="password" autocomplete="current-password" required>
-    <label for="cNue">Nueva contraseña (mín. 6)</label><input id="cNue" type="password" minlength="6" autocomplete="new-password" required>
-    <div class="pila separada">
-      <button class="btn" type="submit">Guardar</button>
       <button class="btn sec" type="button" data-close>Cancelar</button>
     </div>
   </form>
