@@ -119,7 +119,7 @@ function render() {
    La página no guarda el código, solo su huella (PBKDF2-SHA256), así no se lee en el código fuente.
    En esta versión de prueba lo controla el navegador: frena a quien llegue por el link, pero alguien que sepa
    programar podría saltearlo. En la versión real lo tiene que controlar el servidor. */
-const ACCESO = {sal: 'ff-quacquarini-acceso-v1', vueltas: 210000, huella: 'fb804ef692fbf13c4470c403dd43d3ef0b4588ddcec3407df1f854ee52322763'};
+const ACCESO = {sal: 'ff-quacquarini-acceso-v1', vueltas: 210000, huella: '9a8a5c6ad327f30e221e08d1ec88928d702e08a39666dee7c34cacfa89162cf0'};
 const MAX_INTENTOS = 5, ESPERA_MS = 60000;
 const leerDe = (donde, k) => { try { return window[donde].getItem(k); } catch (e) { return null; } };
 const anotar = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
@@ -136,7 +136,7 @@ $('#fPuerta').addEventListener('submit', async e => {
   const msg = t => $('#pMsg').textContent = t;
   const hasta = +(leerDe('localStorage', 'ff_acceso_espera') || 0);
   if (Date.now() < hasta) return msg(`Demasiados intentos. Probá de nuevo en ${Math.ceil((hasta - Date.now()) / 1000)} segundos.`);
-  const codigo = $('#pCodigo').value.trim().toLowerCase(); // da igual mayúsculas o minúsculas
+  const codigo = $('#pCodigo').value.trim(); // distingue mayúsculas y minúsculas
   let ok = false;
   $('#btnPuerta').disabled = true; msg('');
   try { ok = (await huellaDe(codigo)) === ACCESO.huella; }
