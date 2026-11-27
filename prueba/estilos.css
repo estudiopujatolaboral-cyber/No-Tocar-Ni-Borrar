@@ -186,33 +186,17 @@ input:focus, select:focus { border-color: transparent; }
 .estado.pendiente { background: #fbf0d9; color: var(--warn); }
 .estado.rechazada { background: #f8e1de; color: var(--bad); }
 
-/* Panel del estudio */
-.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 18px; }
-.kpi small { color: var(--mut); font-size: .82rem; }
-.kpi b { display: block; font: 700 1.6rem Georgia, serif; font-variant-numeric: lining-nums; margin-top: 4px; }
-.filtros { display: flex; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.filtros input { flex: 1 1 220px; width: auto; }
-.filtros select { flex: 0 0 auto; width: auto; }
-.btn.chico { padding: 7px 12px; font-size: .82rem; }
+/* Clientes: agregar, editar, dar de baja y eliminar */
+.btn.bloque.mt-chico { margin-top: 10px; }
 .btn.peligro-sec { color: var(--bad); }
 .btn.peligro-sec:hover { border-color: var(--bad); color: var(--bad); }
-.acciones-cli { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.letras { display: inline-block; margin-left: 6px; font-size: .72rem; font-weight: 700; background: var(--ol-l); color: var(--ol-d); padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
-.tabla tr.de-baja td { color: var(--mut); }
-.tabla tr.de-baja td b { text-decoration: line-through; }
-.estado.baja { background: #eeece4; color: var(--mut); }
-.estado-movil { display: none; }
-.lista-topes { margin-top: 10px; }
-.tope-fila { display: grid; grid-template-columns: minmax(0, 1fr) 90px 50px; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
-.tope-fila:last-child { border-bottom: 0; }
-.tope-fila .bar { margin: 0; height: 8px; }
-.tope-fila > b { text-align: right; }
-.acciones-cli a.btn { text-decoration: none; }
+.zona-baja { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.zona-baja .btn { width: 100%; }
 .sheet .in.in-ancho { max-width: 640px; }
 .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .grid-form .ancho { grid-column: 1 / -1; }
 .sheet .grid-form label { margin-top: 14px; }
-.clave { font-family: Consolas, monospace; font-size: 1.05rem; background: var(--ol-l); color: var(--ink); padding: 12px; border-radius: 6px; text-align: center; margin: 12px 0; word-break: break-word; }
+.sheet .hint { margin-top: 10px; }
 
 /* Pie */
 footer { border-top: 1px solid var(--line); background: #fff; color: var(--mut); font-size: .82rem; }
@@ -272,23 +256,15 @@ footer a:hover { text-decoration: underline; }
   .panel { padding: 20px; }
   .card { padding: 18px; }
   .card.list { padding: 2px 16px; }
-  .fila-2, .fila-imp, .fila-imp.sin-iva, .grid-form, .kpis { grid-template-columns: 1fr; }
-  .acciones-cli { justify-content: flex-start; }
+  .fila-2, .fila-imp, .fila-imp.sin-iva, .grid-form { grid-template-columns: 1fr; }
   .fila-doc { grid-template-columns: 110px 1fr; }
   .big { min-height: 0; padding: 22px; }
   .big b { font-size: 1.5rem; }
   .acciones-form { flex-direction: column-reverse; }
   .acciones-form .btn { width: 100%; }
   .tabla th, .tabla td { padding: 11px 12px; }
-  /* En celular: fecha, cliente e importe (se ocultan comprobante y estado) */
-  /* Facturas en celular: fecha, cliente e importe (se ocultan comprobante y estado) */
-  #v-facturas .tabla th:nth-child(3), #v-facturas .tabla td:nth-child(3), #v-facturas .tabla th:nth-child(5), #v-facturas .tabla td:nth-child(5) { display: none; }
-  /* Panel en celular: cliente (con su estado debajo), condición y acciones. El CUIT se ve en Editar */
-  #v-clientes .tabla th:nth-child(2), #v-clientes .tabla td:nth-child(2),
-  #v-clientes .tabla th:nth-child(5), #v-clientes .tabla td:nth-child(5) { display: none; }
-  .estado-movil { display: block; margin-top: 6px; }
-  .acciones-cli { flex-direction: column; align-items: stretch; }
-  .acciones-cli .btn { white-space: nowrap; }
+  /* Facturas en celular: fecha, receptor e importe (se ocultan comprobante y estado) */
+  .tabla th:nth-child(2), .tabla td:nth-child(2), .tabla th:nth-child(5), .tabla td:nth-child(5) { display: none; }
   .sheet { align-items: flex-end; padding: 0; }
   .sheet .in { max-width: none; border-radius: 10px 10px 0 0; max-height: 90vh; }
 }

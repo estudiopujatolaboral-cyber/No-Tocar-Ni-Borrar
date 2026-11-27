@@ -1,8 +1,10 @@
 /* Simulador del servidor de Facturá Fácil (versión de prueba).
    Hace de servidor y de ARCA para que la página funcione abriendo el archivo, sin servidor ni conexión.
-   Quien usa la página es el personal del estudio: da de alta y de baja a los clientes y emite las
-   facturas a nombre de cada uno. Cada cliente emite las que le corresponden según su condición frente
-   al IVA (ver EMISORES): Responsable Inscripto → A y B; Monotributo o Exento → C.
+   La usa el personal del estudio: entra con el CUIT y la contraseña de un cliente y factura a su nombre.
+   Desde el ingreso también se agregan clientes nuevos; adentro se editan sus datos, se lo da de baja o
+   se lo elimina (solo si no tiene facturas). Un cliente dado de baja se reactiva entrando con su contraseña.
+   Cada cliente emite las facturas que le corresponden según su condición frente al IVA (ver EMISORES):
+   Responsable Inscripto → A y B; Monotributo o Exento → C.
    Validaciones como app/services/facturacion.py y PDF con el diseño de app/services/pdf.py (facturafacil).
    Los datos se guardan en localStorage y se releen en cada pedido (si hay dos pestañas abiertas, ven lo mismo).
    El CAE es inventado: todo sale como "SIN VALIDEZ FISCAL (PRUEBA)". */
@@ -89,7 +91,7 @@
         cae: caeSimulado(), cae_vto: sumarDias(fecha, 10), observaciones: '', entorno: 'prueba',
       };
     });
-    return { cliente: { activo: true, baja_en: null, ajuste_facturado_12m: 0, ...cliente }, receptores, facturas };
+    return { cliente: { password: 'prueba123', activo: true, baja_en: null, ajuste_facturado_12m: 0, ...cliente }, receptores, facturas };
   }
 
   function datosIniciales() {
@@ -135,12 +137,12 @@
     [monotributo, inscripto, exento].forEach(c => { cuentas[c.cliente.cuit] = c; });
     // Número interno de factura, único entre todos los clientes, en orden de fecha
     Object.values(cuentas).flatMap(c => c.facturas).sort((a, b) => a.fecha.localeCompare(b.fecha)).forEach((f, i) => { f.id = i + 1; });
-    // usuarios: el personal del estudio. sesiones: token → usuario
-    return { v: VERSION, sesiones: {}, cuentas, usuarios: { estudio: { password: 'estudio123', nombre: 'Estudio' } } };
+    // sesiones: token → CUIT del cliente con el que se entró
+    return { v: VERSION, sesiones: {}, cuentas };
   }
 
   // Al cambiar los datos de ejemplo se sube la versión: lo guardado con una versión anterior se descarta.
-  const VERSION = 5;
+  const VERSION = 6;
   let db;
   function leerGuardado() { try { const j = JSON.parse(localStorage.getItem(CLAVE)); return j && j.v === VERSION ? j : null; } catch (e) { return null; } }
   function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(db)); } catch (e) { /* sin almacenamiento: queda en memoria */ } }
@@ -160,7 +162,6 @@
     return cta.facturas.filter(f => f.estado === 'autorizada' && f.fecha > desde).reduce((s, f) => s + f.importe_total, 0) + (cta.cliente.ajuste_facturado_12m || 0);
   }
   const tiposDe = c => (EMISORES[c.condicion_iva] || [11]).map(t => ({ id: t, letra: TIPOS_CBTE[t].letra, nombre: TIPOS_CBTE[t].nombre }));
-  const cuentaPorId = id => Object.values(db.cuentas).find(x => x.cliente.id === id);
   const todasLasFacturas = () => Object.values(db.cuentas).flatMap(cta => cta.facturas.map(f => [f, cta]));
 
   function facturaDict(f, cta) {
@@ -196,7 +197,7 @@
       categoria: c.categoria, tope_anual: c.tope_anual, punto_venta: c.punto_venta, concepto: c.concepto,
       inicio_actividades: c.inicio_actividades || null, activo: c.activo !== false, baja_en: c.baja_en || null,
       facturado_mes: r2(delMes.reduce((s, f) => s + f.importe_total, 0)), facturas_mes: delMes.length,
-      iva_debito_mes: r2(delMes.reduce((s, f) => s + f.importe_iva, 0)),
+      facturado_mes_neto: r2(delMes.reduce((s, f) => s + f.importe_neto, 0)), iva_debito_mes: r2(delMes.reduce((s, f) => s + f.importe_iva, 0)),
       facturado_12m: f12, pct_tope: c.condicion_iva === MONOTRIBUTO && c.tope_anual ? Math.round(f12 / c.tope_anual * 1000) / 10 : null,
       facturas_emitidas: cta.facturas.length, // si es 0 se puede eliminar
     };
@@ -390,11 +391,44 @@
     const u = new URL(url, 'http://local'), path = u.pathname, metodo = (opts.method || 'GET').toUpperCase();
     const body = opts.body ? JSON.parse(opts.body) : {}, headers = opts.headers || {};
     let m;
-    if (path === '/api/auth/login' && metodo === 'POST') { // solo el personal del estudio
-      const usuario = String(body.usuario || '').trim().toLowerCase(), usr = db.usuarios[usuario];
-      if (!usr || body.password !== usr.password) throw new ErrorHttp(401, 'Usuario o contraseña incorrectos');
-      const token = nuevoToken(); db.sesiones[token] = usuario; guardar();
-      return { token, nombre: usr.nombre };
+    // CUIT y contraseña del cliente
+    const credenciales = () => {
+      const cta = db.cuentas[String(body.usuario || '').replace(/\D/g, '')];
+      if (!cta || body.password !== cta.cliente.password) throw new ErrorHttp(401, 'CUIT o contraseña incorrectos');
+      return cta;
+    };
+    const abrirSesion = cta => { const token = nuevoToken(); db.sesiones[token] = cta.cliente.cuit; guardar(); return { token, nombre: cta.cliente.razon_social }; };
+    const cerrarSesiones = cuit => Object.keys(db.sesiones).forEach(t => { if (db.sesiones[t] === cuit) delete db.sesiones[t]; });
+
+    if (path === '/api/auth/login' && metodo === 'POST') {
+      const cta = credenciales();
+      if (cta.cliente.activo === false) throw new ErrorHttp(403, `${cta.cliente.razon_social} está dado de baja`);
+      return abrirSesion(cta);
+    }
+    if (path === '/api/auth/reactivar' && metodo === 'POST') { // entrar con su contraseña reactiva al cliente
+      const cta = credenciales();
+      if (cta.cliente.activo !== false) throw new ErrorHttp(409, 'El cliente ya está activo');
+      cta.cliente.activo = true; cta.cliente.baja_en = null;
+      return abrirSesion(cta);
+    }
+    if (path === '/api/clientes' && metodo === 'POST') { // agregar un cliente (desde el ingreso)
+      const cuit = String(body.cuit || '').replace(/\D/g, '');
+      if (!validarCuit(cuit)) throw new ErrorHttp(422, 'CUIT inválido');
+      const ex = db.cuentas[cuit];
+      if (ex) {
+        throw new ErrorHttp(409, ex.cliente.activo === false
+          ? `Ese CUIT ya está cargado (${ex.cliente.razon_social}) y está dado de baja: ingresá con su CUIT y contraseña para reactivarlo.`
+          : `Ese CUIT ya está cargado (${ex.cliente.razon_social}): ingresá con su CUIT y contraseña.`);
+      }
+      const password = String(body.password || '');
+      if (password.length < 6) throw new ErrorHttp(422, 'La contraseña tiene que tener al menos 6 caracteres');
+      const c = {
+        id: Object.values(db.cuentas).reduce((mx, x) => Math.max(mx, x.cliente.id), 0) + 1, cuit, password,
+        domicilio: '', categoria: '', tope_anual: 0, ajuste_facturado_12m: 0, concepto: 2, inicio_actividades: null, activo: true, baja_en: null,
+      };
+      aplicarDatos(c, body, true);
+      db.cuentas[cuit] = { cliente: c, receptores: [], facturas: [] };
+      return { ...abrirSesion(db.cuentas[cuit]), cliente: clienteDict(db.cuentas[cuit]) };
     }
     if (path === '/api/parametros') {
       return {
@@ -405,65 +439,39 @@
         tope_consumidor_final: TOPE_CF, entorno: 'prueba',
       };
     }
+    // Desde acá, con la sesión del cliente con el que se entró
     const h = String(headers.Authorization || headers.authorization || '');
-    const usuario = h.startsWith('Bearer ') && db.sesiones[h.slice(7)];
-    if (!usuario || !db.usuarios[usuario]) throw new ErrorHttp(401, 'Sesión inválida');
+    const cuit = h.startsWith('Bearer ') && db.sesiones[h.slice(7)], cta = cuit && db.cuentas[cuit];
+    if (!cta) throw new ErrorHttp(401, 'Sesión inválida');
+    const c = cta.cliente;
+    if (c.activo === false) throw new ErrorHttp(401, `${c.razon_social} está dado de baja`);
 
-    if (path === '/api/me') return { usuario, nombre: db.usuarios[usuario].nombre };
-    // Clientes
-    if (path === '/api/clientes' && metodo === 'GET') {
-      return Object.values(db.cuentas).map(clienteDict).sort((a, b) => a.razon_social.localeCompare(b.razon_social, 'es'));
+    if (path === '/api/me' && metodo === 'GET') return clienteDict(cta);
+    if (path === '/api/me' && metodo === 'PATCH') { aplicarDatos(c, body, false); guardar(); return clienteDict(cta); } // editar datos
+    if (path === '/api/me/clave' && metodo === 'POST') {
+      if (body.actual !== c.password) throw new ErrorHttp(400, 'La contraseña actual no es correcta');
+      if (String(body.nueva || '').length < 6) throw new ErrorHttp(422, 'La contraseña nueva tiene que tener al menos 6 caracteres');
+      c.password = body.nueva; guardar(); return { ok: true };
     }
-    if (path === '/api/clientes' && metodo === 'POST') { // alta
-      const cuit = String(body.cuit || '').replace(/\D/g, '');
-      if (!validarCuit(cuit)) throw new ErrorHttp(422, 'CUIT inválido');
-      const ex = db.cuentas[cuit];
-      if (ex) {
-        throw new ErrorHttp(409, ex.cliente.activo === false
-          ? `Ese CUIT ya está cargado (${ex.cliente.razon_social}) y está dado de baja: reactivalo desde el listado de clientes.`
-          : `Ese CUIT ya está cargado: ${ex.cliente.razon_social}`);
-      }
-      const c = {
-        id: Object.values(db.cuentas).reduce((mx, x) => Math.max(mx, x.cliente.id), 0) + 1, cuit,
-        domicilio: '', categoria: '', tope_anual: 0, ajuste_facturado_12m: 0, concepto: 2, inicio_actividades: null, activo: true, baja_en: null,
-      };
-      aplicarDatos(c, body, true);
-      db.cuentas[cuit] = { cliente: c, receptores: [], facturas: [] };
-      guardar();
-      return clienteDict(db.cuentas[cuit]);
+    if (path === '/api/me/baja' && metodo === 'POST') { // no se le puede facturar; sus facturas se conservan
+      c.activo = false; c.baja_en = new Date().toISOString(); cerrarSesiones(c.cuit); guardar(); return { ok: true };
     }
-    if ((m = path.match(/^\/api\/clientes\/(\d+)(?:\/(baja|alta|receptores|facturas))?$/))) {
-      const cta = cuentaPorId(+m[1]);
-      if (!cta) throw new ErrorHttp(404, 'No existe ese cliente');
-      const c = cta.cliente, accion = m[2] || '';
-      if (!accion && metodo === 'PATCH') { aplicarDatos(c, body, false); guardar(); return clienteDict(cta); }
-      if (accion === 'baja' && metodo === 'POST') { // no se le puede facturar; sus facturas se conservan
-        if (c.activo === false) throw new ErrorHttp(409, 'El cliente ya está dado de baja');
-        c.activo = false; c.baja_en = new Date().toISOString(); guardar(); return clienteDict(cta);
-      }
-      if (accion === 'alta' && metodo === 'POST') { // reactivar
-        if (c.activo !== false) throw new ErrorHttp(409, 'El cliente ya está activo');
-        c.activo = true; c.baja_en = null; guardar(); return clienteDict(cta);
-      }
-      if (!accion && metodo === 'DELETE') { // solo si nunca se le emitió una factura
-        const n = cta.facturas.length;
-        if (n) throw new ErrorHttp(409, `No se puede eliminar: tiene ${n} ${n === 1 ? 'factura' : 'facturas'}, que hay que conservar. Dalo de baja.`);
-        delete db.cuentas[c.cuit]; guardar(); return { ok: true };
-      }
-      if (accion === 'receptores' && metodo === 'GET') return cta.receptores.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-      if (accion === 'facturas' && metodo === 'POST') { await espera(1600); return emitir(cta, body); }
+    if (path === '/api/me' && metodo === 'DELETE') { // solo si no tiene facturas
+      const n = cta.facturas.length;
+      if (n) throw new ErrorHttp(409, `No se puede eliminar: tiene ${n} ${n === 1 ? 'factura' : 'facturas'}, que hay que conservar. Dalo de baja.`);
+      delete db.cuentas[c.cuit]; cerrarSesiones(c.cuit); guardar(); return { ok: true };
     }
-    // Facturas de todos los clientes
+    if (path === '/api/receptores' && metodo === 'GET') return cta.receptores.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     if (path === '/api/facturas' && metodo === 'GET') {
-      const cid = +(u.searchParams.get('cliente_id') || 0), limite = Math.min(+(u.searchParams.get('limite') || 50), 1000);
-      return todasLasFacturas().filter(([, cta]) => !cid || cta.cliente.id === cid)
-        .sort(([a], [b]) => b.id - a.id).slice(0, limite).map(([f, cta]) => facturaDict(f, cta));
+      const limite = Math.min(+(u.searchParams.get('limite') || 50), 1000);
+      return cta.facturas.slice().sort((a, b) => b.id - a.id).slice(0, limite).map(f => facturaDict(f, cta));
     }
+    if (path === '/api/facturas' && metodo === 'POST') { await espera(1600); return emitir(cta, body); }
     if ((m = path.match(/^\/api\/facturas\/(\d+)\/pdf$/))) {
-      const par = todasLasFacturas().find(([f]) => f.id === +m[1]);
-      if (!par) throw new ErrorHttp(404, 'No existe');
-      if (par[0].estado !== 'autorizada') throw new ErrorHttp(409, 'La factura no está autorizada');
-      return { __blob: generarPdf(par[1], par[0]) };
+      const f = cta.facturas.find(x => x.id === +m[1]);
+      if (!f) throw new ErrorHttp(404, 'No existe');
+      if (f.estado !== 'autorizada') throw new ErrorHttp(409, 'La factura no está autorizada');
+      return { __blob: generarPdf(cta, f) };
     }
     throw new ErrorHttp(404, 'Not Found');
   }
