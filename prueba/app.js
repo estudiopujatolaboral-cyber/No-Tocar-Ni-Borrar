@@ -1,4 +1,5 @@
 /* Facturá Fácil — página web del estudio (versión de prueba).
+   Antes de todo pide el código de acceso del estudio (para quien llegue por el link).
    La usa el personal del estudio: entra con el CUIT y la contraseña de un cliente y hace sus facturas.
    En el ingreso, junto a "Agregar cliente", están "Cambiar datos" (también la contraseña) y "Dar de baja":
    piden el CUIT y la contraseña del cliente. La baja borra al cliente si no tiene facturas; si tiene, se
@@ -79,8 +80,9 @@ function mostrar(vista) {
 function render() {
   const [vista, arg] = location.hash.slice(1).split('/');
   cerrarSheets();
-  $('#nav').hidden = !me;
-  $('#usuario').hidden = !me;
+  $('#nav').hidden = !me || !accesoOk;
+  $('#usuario').hidden = !me || !accesoOk;
+  if (!accesoOk) { mostrar('puerta'); $('#pCodigo').focus(); return; }
   if (!me) return mostrar('login');
   if (vista === 'nueva') { mostrar('nueva'); prepararNueva(); }
   else if (vista === 'historial') { mostrar('historial'); cargarHistorial(); }
@@ -90,6 +92,50 @@ function render() {
     mostrar('home'); cargarHome();
   }
 }
+
+/* ---------- Acceso del estudio: un código antes de todo ----------
+   La página no guarda el código, solo su huella (PBKDF2-SHA256), así no se lee en el código fuente.
+   En esta versión de prueba lo controla el navegador: frena a quien llegue por el link, pero alguien que sepa
+   programar podría saltearlo. En la versión real lo tiene que controlar el servidor. */
+const ACCESO = {sal: 'ff-quacquarini-acceso-v1', vueltas: 210000, huella: 'fb804ef692fbf13c4470c403dd43d3ef0b4588ddcec3407df1f854ee52322763'};
+const MAX_INTENTOS = 5, ESPERA_MS = 60000;
+const leerDe = (donde, k) => { try { return window[donde].getItem(k); } catch (e) { return null; } };
+const anotar = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
+let accesoOk = [leerDe('localStorage', 'ff_acceso'), leerDe('sessionStorage', 'ff_acceso')].includes(ACCESO.huella);
+
+async function huellaDe(codigo) {
+  const enc = new TextEncoder();
+  const clave = await crypto.subtle.importKey('raw', enc.encode(codigo), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name: 'PBKDF2', salt: enc.encode(ACCESO.sal), iterations: ACCESO.vueltas, hash: 'SHA-256'}, clave, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+$('#fPuerta').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = t => $('#pMsg').textContent = t;
+  const hasta = +(leerDe('localStorage', 'ff_acceso_espera') || 0);
+  if (Date.now() < hasta) return msg(`Demasiados intentos. Probá de nuevo en ${Math.ceil((hasta - Date.now()) / 1000)} segundos.`);
+  const codigo = $('#pCodigo').value.trim().toLowerCase(); // da igual mayúsculas o minúsculas
+  let ok = false;
+  $('#btnPuerta').disabled = true; msg('');
+  try { ok = (await huellaDe(codigo)) === ACCESO.huella; }
+  catch (err) { msg('Este navegador no permite verificar el código. Probá con Chrome, Edge o Firefox actualizados.'); return; }
+  finally { $('#btnPuerta').disabled = false; }
+  if (!ok) {
+    const n = +(leerDe('localStorage', 'ff_acceso_intentos') || 0) + 1;
+    if (n >= MAX_INTENTOS) { anotar('ff_acceso_espera', Date.now() + ESPERA_MS); anotar('ff_acceso_intentos', 0); msg('Demasiados intentos. Esperá un minuto.'); }
+    else { anotar('ff_acceso_intentos', n); msg('Código incorrecto.'); }
+    $('#pCodigo').select(); return;
+  }
+  accesoOk = true; anotar('ff_acceso_intentos', 0);
+  try { ($('#pRecordar').checked ? localStorage : sessionStorage).setItem('ff_acceso', ACCESO.huella); } catch (err) { /* vale hasta cerrar la pestaña */ }
+  $('#pCodigo').value = '';
+  arrancar();
+});
+// Para una computadora compartida: vuelve a pedir el código
+$('#btnCerrarAcceso').onclick = () => {
+  try { localStorage.removeItem('ff_acceso'); sessionStorage.removeItem('ff_acceso'); } catch (e) {}
+  accesoOk = false; salir(false); toast('Se cerró el acceso en esta computadora');
+};
 
 /* ---------- Ingreso con el CUIT y la contraseña del cliente ---------- */
 function guardarToken(t) { token = t; try { localStorage.setItem('ff_token', t); } catch (e) {} }
@@ -465,8 +511,9 @@ $('#btnCompartir').onclick = async () => {
   } catch (err) { if (err.name !== 'AbortError') toast(err.message); }
 };
 
-/* ---------- Arranque ---------- */
-(async () => {
-  if (token) { try { await entrar(); return; } catch (e) { /* sesión vencida o cliente dado de baja: se muestra el ingreso */ } }
+/* ---------- Arranque: primero el código del estudio, después el ingreso del cliente ---------- */
+async function arrancar() {
+  if (accesoOk && token) { try { await entrar(); return; } catch (e) { /* sesión vencida o cliente dado de baja: se muestra el ingreso */ } }
   render();
-})();
+}
+arrancar();

@@ -36,6 +36,24 @@
 <main>
   <section class="vista" id="v-cargando"><div class="spin"></div></section>
 
+  <!-- Acceso del estudio: código antes de todo -->
+  <section class="vista login" id="v-puerta" hidden>
+    <div class="login-hero">
+      <div class="contenedor puerta-wrap">
+        <form class="panel login-form puerta-form" id="fPuerta">
+          <svg class="candado" viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M7 10V7a5 5 0 0 1 10 0v3M5.5 10h13a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Zm6.5 4.5v3"/></svg>
+          <h2>Acceso del estudio</h2>
+          <p class="mut">Sección de uso interno. Ingresá el código de acceso del estudio.</p>
+          <label for="pCodigo">Código de acceso</label>
+          <input id="pCodigo" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+          <label class="chk"><input type="checkbox" id="pRecordar"> Recordar en esta computadora</label>
+          <button class="btn bloque" type="submit" id="btnPuerta">Entrar</button>
+          <p class="hint" id="pMsg" role="status"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
   <!-- Ingreso: CUIT y contraseña del cliente -->
   <section class="vista login" id="v-login" hidden>
     <div class="login-hero">
@@ -65,6 +83,7 @@
             <button type="button" class="demo-cuenta" data-cuit="27-23456789-1"><b>Carolina Ruiz · Responsable Inscripto</b><span>27-23456789-1 · Factura A y B</span></button>
             <button type="button" class="demo-cuenta" data-cuit="20-30123456-3"><b>Pablo Sosa · Exento</b><span>20-30123456-3 · Factura C</span></button>
           </div>
+          <button class="reset" type="button" id="btnCerrarAcceso">Cerrar el acceso del estudio en esta computadora</button>
         </form>
       </div>
     </div>

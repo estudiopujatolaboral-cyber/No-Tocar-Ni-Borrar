@@ -186,6 +186,14 @@ input:focus, select:focus { border-color: transparent; }
 .estado.pendiente { background: #fbf0d9; color: var(--warn); }
 .estado.rechazada { background: #f8e1de; color: var(--bad); }
 
+/* Acceso del estudio (código antes de todo) */
+#v-puerta .login-hero { min-height: calc(100vh - 210px); display: flex; align-items: center; }
+.puerta-wrap { display: flex; justify-content: center; width: 100%; }
+.puerta-form { justify-self: auto; max-width: 420px; }
+.puerta-form .candado { display: block; color: var(--ol); margin-bottom: 10px; }
+.puerta-form .mut { margin-top: 6px; }
+.puerta-form #pMsg { min-height: 1.2em; text-align: center; color: var(--bad); }
+
 /* Clientes: agregar, cambiar datos y dar de baja (en el ingreso) */
 .gestion { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
 .gestion-tit { margin: 0 0 10px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
