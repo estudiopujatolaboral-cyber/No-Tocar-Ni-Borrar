@@ -186,6 +186,12 @@ input:focus, select:focus { border-color: transparent; }
 .estado.pendiente { background: #fbf0d9; color: var(--warn); }
 .estado.rechazada { background: #f8e1de; color: var(--bad); }
 
+/* Ver la contraseña (botón con un ojo dentro del campo) */
+.pw { position: relative; }
+.pw input { padding-right: 48px; }
+.pw-ver { position: absolute; top: 0; right: 0; bottom: 0; width: 46px; display: flex; align-items: center; justify-content: center; background: none; border: 0; border-radius: 0 4px 4px 0; color: var(--mut); cursor: pointer; }
+.pw-ver:hover, .pw-ver[aria-pressed="true"] { color: var(--ol-d); }
+
 /* Acceso del estudio (código antes de todo) */
 #v-puerta .login-hero { min-height: calc(100vh - 210px); display: flex; align-items: center; }
 .puerta-wrap { display: flex; justify-content: center; width: 100%; }
