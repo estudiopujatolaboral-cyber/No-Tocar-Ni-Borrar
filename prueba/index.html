@@ -24,11 +24,12 @@
     </a>
     <nav id="nav" aria-label="Menú principal" hidden>
       <a href="#home" data-nav="home">Inicio</a>
-      <a href="#historial" data-nav="historial">Mis facturas</a>
+      <a href="#clientes" data-nav="clientes">Clientes</a>
+      <a href="#facturas" data-nav="facturas">Facturas</a>
       <a href="#nueva" data-nav="nueva" class="nav-cta">+ Nueva factura</a>
     </nav>
     <button class="cuenta-btn" id="usuario" type="button" data-sheet="cuenta" aria-label="Mi cuenta" hidden>
-      <img src="logo.png" alt=""><span><b id="uNombre"></b><small id="uCuit"></small></span>
+      <img src="logo.png" alt=""><span><b id="uNombre"></b><small>Personal del estudio</small></span>
     </button>
   </div>
 </header>
@@ -36,28 +37,25 @@
 <main>
   <section class="vista" id="v-cargando"><div class="spin"></div></section>
 
-  <!-- Ingreso -->
+  <!-- Ingreso del personal del estudio -->
   <section class="vista login" id="v-login" hidden>
     <div class="login-hero">
       <div class="contenedor login-grid">
         <div class="login-intro">
-          <span class="eyebrow">Servicio exclusivo para clientes</span>
+          <span class="eyebrow">Uso interno del estudio</span>
           <h1>Facturá Fácil</h1>
-          <p>El facturador de los clientes del Estudio Quacquarini. Emití tus facturas en 3 pasos, desde la computadora o el celular: según tu condición frente al IVA te aparecen las que te corresponden (A y B, o C).</p>
-          <p class="nota-fiscal">No compartís tu clave fiscal: el estudio factura por vos con la autorización que das en ARCA.</p>
+          <p>Desde esta página el personal del estudio emite las facturas de los clientes y administra la lista de clientes. Según la condición frente al IVA de cada uno, aparecen las facturas que le corresponden.</p>
+          <p class="nota-fiscal">Responsable Inscripto o autónomo: Factura A y B · Monotributista o Exento: Factura C. El estudio factura con su certificado digital y la autorización que cada cliente da en ARCA: no se usa la clave fiscal del cliente.</p>
         </div>
         <form class="panel login-form" id="fLogin">
           <h2>Ingresar</h2>
-          <label for="lCuit">CUIT</label><input id="lCuit" inputmode="numeric" autocomplete="username" placeholder="20-12345678-9" required>
+          <label for="lUsr">Usuario</label><input id="lUsr" autocomplete="username" required>
           <label for="lPw">Contraseña</label><input id="lPw" type="password" autocomplete="current-password" required>
           <button class="btn bloque" type="submit">Ingresar</button>
           <div class="demo">
-            <p>Versión de prueba · tocá una cuenta para entrar (clave <b>inicio123</b>)</p>
-            <button type="button" class="demo-cuenta" data-cuit="20-12345678-6"><b>Monotributista</b><span>20-12345678-6 · Factura C</span></button>
-            <button type="button" class="demo-cuenta" data-cuit="27-23456789-1"><b>Responsable Inscripto</b><span>27-23456789-1 · Factura A y B</span></button>
-            <button type="button" class="demo-cuenta" data-cuit="20-30123456-3"><b>Exento</b><span>20-30123456-3 · Factura C</span></button>
+            <p>Versión de prueba · usuario <b>estudio</b> · clave <b>estudio123</b></p>
+            <button type="button" class="demo-cuenta" id="entrarDemo"><b>Entrar a la prueba</b><span>como personal del estudio</span></button>
           </div>
-          <p class="center mut chico">¿Todavía no tenés acceso? <a class="lnk" href="https://estudioquacquarini.com.ar/contacto.html" target="_blank" rel="noopener">Pedíselo al estudio</a></p>
         </form>
       </div>
     </div>
@@ -66,54 +64,83 @@
   <!-- Inicio -->
   <section class="vista" id="v-home" hidden>
     <div class="contenedor">
-      <div class="saludo"><small>Hola,</small><h1 id="hNombre"></h1><span class="badge" id="hBadge"></span></div>
-      <div class="aviso" id="aviso" hidden></div>
+      <div class="saludo"><small>Hola,</small><h1 id="hNombre"></h1><span class="badge" id="hFecha"></span></div>
+      <div class="kpis">
+        <div class="card kpi"><small>Clientes activos</small><b id="kAct">–</b></div>
+        <div class="card kpi"><small>Facturas emitidas este mes</small><b id="kFac">–</b></div>
+        <div class="card kpi"><small>Facturado este mes</small><b id="kMes">–</b></div>
+      </div>
       <div class="grid-2">
-        <button class="big" type="button" data-go="nueva"><span><b>Nueva factura</b><small id="bigSub">Emitila en 3 pasos</small></span><span class="plus">+</span></button>
-        <div class="card meter" id="meterCard">
-          <div class="meter-h"><span id="meterLbl">Facturado últimos 12 meses</span><b id="fact12"></b></div>
-          <div class="bar" id="barWrap"><i id="barra"></i></div>
-          <div class="meter-f" id="meterTxt"></div>
+        <button class="big" type="button" data-go="nueva"><span><b>Nueva factura</b><small>Elegí el cliente y emitila en 3 pasos</small></span><span class="plus">+</span></button>
+        <div class="card">
+          <div class="meter-h"><span>Monotributistas cerca del tope de su categoría</span></div>
+          <div id="topes" class="lista-topes"></div>
         </div>
       </div>
-      <div class="sect">Últimas facturas <a class="lnk" href="#historial">Ver todas</a></div>
+      <div class="sect">Últimas facturas emitidas <a class="lnk" href="#facturas">Ver todas</a></div>
       <div class="card list" id="ultimas"></div>
+    </div>
+  </section>
+
+  <!-- Clientes -->
+  <section class="vista" id="v-clientes" hidden>
+    <div class="contenedor">
+      <div class="titulo-fila">
+        <div><h1>Clientes</h1><p class="mut">Se cargan de a uno. La condición frente al IVA define qué facturas se le pueden hacer a cada cliente.</p></div>
+        <button class="btn" type="button" id="nuevoCli">+ Alta de cliente</button>
+      </div>
+      <div class="panel tabla-wrap">
+        <div class="filtros">
+          <input id="buscar" placeholder="Buscar por nombre o CUIT" aria-label="Buscar por nombre o CUIT">
+          <select id="fEst" aria-label="Mostrar"><option value="activos">Activos</option><option value="baja">Dados de baja</option><option value="">Todos</option></select>
+        </div>
+        <table class="tabla">
+          <thead><tr><th>Cliente</th><th>CUIT</th><th>Condición IVA</th><th class="num col-detalle">Últ. 12 meses</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="tbCli"></tbody>
+        </table>
+      </div>
     </div>
   </section>
 
   <!-- Nueva factura -->
   <section class="vista" id="v-nueva" hidden>
     <div class="contenedor">
-      <div class="titulo"><a class="volver" href="#home">← Inicio</a><h1>Nueva factura <span class="letra-tit" id="nLetra"></span></h1></div>
+      <div class="titulo"><a class="volver" href="#home">← Inicio</a><h1>Nueva factura <span class="letra-tit" id="nLetra" hidden></span></h1></div>
       <div class="panel form-factura">
-        <label>Tipo de factura</label>
-        <div class="seg" id="segTipo"></div>
-        <p class="hint" id="tipoHint"></p>
-        <label id="lblCli">¿A quién le facturás?</label>
-        <div class="seg" id="segCli"><button class="on" type="button" data-v="cf">Consumidor final</button><button type="button" data-v="doc">Con CUIT / DNI</button></div>
-        <div id="docBox" hidden>
-          <div class="chips" id="frecuentes"></div>
-          <div class="fila-doc">
-            <div><label for="docTipo">Documento</label><select id="docTipo"><option value="80">CUIT</option><option value="96">DNI</option><option value="86">CUIL</option></select></div>
-            <div><label for="docNro">Número</label><input id="docNro" inputmode="numeric" placeholder="Número"></div>
+        <label for="selCli">¿De qué cliente es la factura?</label>
+        <select id="selCli"></select>
+        <p class="hint" id="cliInfo"></p>
+
+        <div id="formFactura" hidden>
+          <label>Tipo de factura</label>
+          <div class="seg" id="segTipo"></div>
+          <p class="hint" id="tipoHint"></p>
+          <label id="lblCli">¿A quién le factura?</label>
+          <div class="seg" id="segCli"><button class="on" type="button" data-v="cf">Consumidor final</button><button type="button" data-v="doc">Con CUIT / DNI</button></div>
+          <div id="docBox" hidden>
+            <div class="chips" id="frecuentes"></div>
+            <div class="fila-doc">
+              <div><label for="docTipo">Documento</label><select id="docTipo"><option value="80">CUIT</option><option value="96">DNI</option><option value="86">CUIL</option></select></div>
+              <div><label for="docNro">Número</label><input id="docNro" inputmode="numeric" placeholder="Número"></div>
+            </div>
+            <div class="fila-2">
+              <div><label for="recNombre">Nombre o razón social</label><input id="recNombre" placeholder="Nombre o razón social"></div>
+              <div><label for="condIva">Condición frente al IVA del receptor</label><select id="condIva"></select></div>
+            </div>
           </div>
-          <div class="fila-2">
-            <div><label for="recNombre">Nombre o razón social</label><input id="recNombre" placeholder="Nombre o razón social"></div>
-            <div><label for="condIva">Condición frente al IVA del cliente</label><select id="condIva"></select></div>
+          <label for="detalle">Concepto</label>
+          <input id="detalle" placeholder="Ej.: Honorarios profesionales" maxlength="500">
+          <div class="chips" id="conceptos"></div>
+          <div class="fila-imp" id="filaImp">
+            <div><label for="importe" id="lblImporte">Importe</label><div class="importe"><span class="peso">$</span><input class="amount" id="importe" inputmode="decimal" placeholder="0" autocomplete="off"></div></div>
+            <div id="alicBox"><label for="alicuota">Alícuota de IVA</label><select id="alicuota"></select></div>
+            <div><label for="pago">Condición de venta</label><select id="pago"></select><p id="pagoHint" class="hint"></p></div>
           </div>
-        </div>
-        <label for="detalle">Concepto</label>
-        <input id="detalle" placeholder="Ej.: Honorarios profesionales" maxlength="500">
-        <div class="chips" id="conceptos"></div>
-        <div class="fila-imp" id="filaImp">
-          <div><label for="importe" id="lblImporte">Importe</label><div class="importe"><span class="peso">$</span><input class="amount" id="importe" inputmode="decimal" placeholder="0" autocomplete="off"></div></div>
-          <div id="alicBox"><label for="alicuota">Alícuota de IVA</label><select id="alicuota"></select></div>
-          <div><label for="pago">Condición de venta</label><select id="pago"></select><p id="pagoHint" class="hint"></p></div>
-        </div>
-        <div class="calc" id="calc" hidden></div>
-        <div class="acciones-form">
-          <a class="btn sec" href="#home">Cancelar</a>
-          <button class="btn" type="button" id="btnEmitir">Emitir factura</button>
+          <div class="calc" id="calc" hidden></div>
+          <div class="acciones-form">
+            <a class="btn sec" href="#home">Cancelar</a>
+            <button class="btn" type="button" id="btnEmitir">Emitir factura</button>
+          </div>
         </div>
       </div>
     </div>
@@ -122,80 +149,83 @@
   <!-- Factura -->
   <section class="vista" id="v-factura" hidden>
     <div class="contenedor">
-      <a class="volver" href="#historial">← Mis facturas</a>
-      <div class="emitida" id="okBox" hidden><div class="okc">✓</div><div><h1>¡Factura emitida!</h1><p class="mut">ARCA aprobó tu comprobante</p></div></div>
+      <a class="volver" href="#facturas">← Facturas</a>
+      <div class="emitida" id="okBox" hidden><div class="okc">✓</div><div><h1>¡Factura emitida!</h1><p class="mut">ARCA aprobó el comprobante</p></div></div>
       <h1 class="titulo-factura" id="fTitulo"></h1>
       <div class="factura-grid">
         <div class="inv" id="inv"></div>
         <div class="panel acciones-factura">
           <button class="btn wa" type="button" id="btnCompartir">Compartir PDF</button>
           <button class="btn sec" type="button" id="btnVerPdf">Ver / descargar PDF</button>
-          <a class="btn sec" href="#nueva">Emitir otra factura</a>
+          <a class="btn sec" href="#nueva" id="btnOtra">Otra factura de este cliente</a>
           <a class="btn sec" href="#home">Volver al inicio</a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Mis facturas -->
-  <section class="vista" id="v-historial" hidden>
+  <!-- Facturas -->
+  <section class="vista" id="v-facturas" hidden>
     <div class="contenedor">
       <div class="titulo-fila">
-        <div><h1>Mis facturas</h1><p class="mut" id="tResumen"></p></div>
+        <div><h1>Facturas</h1><p class="mut" id="tResumen"></p></div>
         <a class="btn" href="#nueva">+ Nueva factura</a>
       </div>
       <div class="panel tabla-wrap">
+        <div class="filtros"><select id="fCliFac" aria-label="Cliente"></select></div>
         <table class="tabla">
-          <thead><tr><th>Fecha</th><th>Comprobante</th><th>Cliente</th><th class="col-detalle">Concepto</th><th>Estado</th><th class="num">Importe</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Cliente</th><th>Comprobante</th><th class="col-detalle">Receptor</th><th>Estado</th><th class="num">Importe</th></tr></thead>
           <tbody id="todas"></tbody>
         </table>
       </div>
     </div>
   </section>
-
 </main>
 
 <footer>
   <div class="footer-inner">
     <span>Facturá Fácil · Estudio Contable José A. Quacquarini y Asoc.</span>
-    <span><a href="#" data-sheet="terminos">Términos de uso</a> · <a href="https://estudioquacquarini.com.ar" target="_blank" rel="noopener">estudioquacquarini.com.ar</a></span>
+    <span><a href="https://estudioquacquarini.com.ar" target="_blank" rel="noopener">estudioquacquarini.com.ar</a></span>
   </div>
 </footer>
 
-<!-- Ventanas (en el orden en que se apilan) -->
+<!-- Ventanas -->
 <div class="sheet" id="cuenta"><div class="in">
   <h3>Mi cuenta</h3>
   <p id="cuentaTxt"></p>
   <div class="pila">
-    <button class="btn sec" type="button" id="btnCambiarClave">Cambiar contraseña</button>
     <button class="btn peligro" type="button" id="btnSalir">Cerrar sesión</button>
   </div>
   <button class="reset" type="button" id="btnReiniciar">Reiniciar los datos de prueba</button>
 </div></div>
 
-<div class="sheet" id="clave"><div class="in">
-  <form id="fClave">
-    <h3>Cambiar contraseña</h3>
-    <p id="claveTxt"></p>
-    <label for="cAct">Contraseña actual</label><input id="cAct" type="password" autocomplete="current-password" required>
-    <label for="cNue">Nueva contraseña (mín. 8)</label><input id="cNue" type="password" minlength="8" autocomplete="new-password" required>
-    <label class="chk" id="terminosBox"><input type="checkbox" id="cTer"> <span>Acepto los <a class="lnk" data-sheet="terminos">términos de uso</a> y autorizo al estudio a emitir comprobantes en mi nombre y a acceder a ellos.</span></label>
+<!-- Alta / edición de cliente -->
+<div class="sheet" id="mCli"><div class="in in-ancho">
+  <form id="fCli">
+    <h3 id="mCliTit">Alta de cliente</h3>
+    <div class="grid-form">
+      <div><label for="cCuit">CUIT</label><input id="cCuit" name="cuit" inputmode="numeric" placeholder="20-12345678-9" required></div>
+      <div><label for="cNombre">Razón social / Nombre</label><input id="cNombre" name="razon_social" required></div>
+      <div class="ancho">
+        <label for="cCond">Condición frente al IVA (define qué facturas se le pueden hacer)</label>
+        <select id="cCond" name="condicion_iva">
+          <option value="Responsable Monotributo">Monotributista → Factura C</option>
+          <option value="IVA Responsable Inscripto">Responsable Inscripto / autónomo → Factura A y B</option>
+          <option value="IVA Sujeto Exento">Exento → Factura C</option>
+        </select>
+      </div>
+      <div class="ancho"><label for="cDom">Domicilio comercial</label><input id="cDom" name="domicilio"></div>
+      <div><label for="cPv">Punto de venta (Web Services)</label><input id="cPv" name="punto_venta" type="number" min="1" required></div>
+      <div><label for="cConc">Concepto</label><select id="cConc" name="concepto"><option value="2">Servicios</option><option value="1">Productos</option><option value="3">Productos y servicios</option></select></div>
+      <div class="solo-mono"><label for="cCat">Categoría</label><input id="cCat" name="categoria" maxlength="2"></div>
+      <div class="solo-mono"><label for="cTope">Tope anual de la categoría ($)</label><input id="cTope" name="tope_anual" type="number" step="0.01" min="0"></div>
+      <div><label for="cIni">Inicio de actividades</label><input id="cIni" name="inicio_actividades" type="date"></div>
+    </div>
     <div class="pila separada">
       <button class="btn" type="submit">Guardar</button>
-      <button class="btn sec" type="button" id="claveCancelar" data-close>Cancelar</button>
+      <button class="btn sec" type="button" data-close>Cancelar</button>
     </div>
   </form>
-</div></div>
-
-<div class="sheet" id="terminos"><div class="in">
-  <h3>Términos de uso</h3>
-  <p class="ph">BORRADOR — el estudio debe revisar y completar este texto.</p>
-  <p>1. Facturá Fácil es un servicio gratuito del Estudio José A. Quacquarini para sus clientes.</p>
-  <p>2. Para usarlo, delegás en ARCA el servicio "Facturación Electrónica" al estudio. El estudio emite los comprobantes en tu nombre con los datos que cargás vos.</p>
-  <p>3. Sos responsable de la veracidad de los datos de cada comprobante (receptor, importe, concepto).</p>
-  <p>4. El estudio tiene acceso a los comprobantes emitidos para cumplir con sus tareas profesionales (liquidación de impuestos, recategorización, etc.).</p>
-  <p>5. Podés dar de baja el servicio en cualquier momento revocando la delegación en ARCA y avisando al estudio.</p>
-  <button class="btn bloque" type="button" data-close>Entendido</button>
 </div></div>
 
 <div class="load" id="load"><div class="spin"></div><div id="loadTxt">Conectando con ARCA…</div></div>
