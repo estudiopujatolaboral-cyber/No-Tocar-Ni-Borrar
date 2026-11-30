@@ -328,11 +328,15 @@ $('#fCli').addEventListener('submit', async e => {
 });
 
 /* ---------- Inicio ---------- */
+// Las notas de crédito restan: van con signo menos. Una factura con notas de crédito muestra lo que quedó.
+const esNc = f => f.clase === 'nc';
+const importeFila = f => esNc(f) ? '− ' + fmt(f.importe_total)
+  : f.acreditado ? `${fmt(f.importe_total)}<br><small class="mut">${f.saldo > 0 ? 'queda ' + fmt(f.saldo) : 'anulada'}</small>` : fmt(f.importe_total);
 const fila = f => {
   const cls = f.estado === 'autorizada' ? '' : f.estado === 'pendiente' ? 'pend' : 'rech';
-  const txt = f.estado === 'autorizada' ? f.letra : f.estado === 'pendiente' ? '…' : '✕';
+  const txt = f.estado === 'autorizada' ? (f.clase === 'nc' ? 'NC' : f.letra) : f.estado === 'pendiente' ? '…' : '✕';
   const d = f.fecha.split('-').reverse().slice(0, 2).join('/');
-  return `<div class="row" data-fac="${f.id}"><div class="ic ${cls}">${txt}</div><div class="t"><b>${esc(f.receptor)}</b><small>${d} · N° ${f.numero} · ${esc(f.detalle)}${f.estado !== 'autorizada' ? ' · ' + f.estado : ''}</small></div><div class="m">${fmt(f.importe_total)}</div></div>`;
+  return `<div class="row" data-fac="${f.id}"><div class="ic ${cls}">${txt}</div><div class="t"><b>${esc(f.receptor)}</b><small>${d} · N° ${f.numero} · ${esc(f.detalle)}${f.estado !== 'autorizada' ? ' · ' + f.estado : ''}</small></div><div class="m">${importeFila(f)}</div></div>`;
 };
 async function cargarHome() {
   try {
@@ -376,13 +380,13 @@ function pintarMedidor() {
 }
 
 /* ---------- Facturas del cliente ---------- */
-const filaTabla = f => `<tr data-fac="${f.id}"><td style="white-space:nowrap">${fechaAR(f.fecha)}</td><td style="white-space:nowrap">${f.letra} ${f.numero}</td><td>${esc(f.receptor)}</td>`
-  + `<td class="col-detalle">${esc(f.detalle)}</td><td><span class="estado ${f.estado}">${ESTADOS[f.estado] || esc(f.estado)}</span></td><td class="num">${fmt(f.importe_total)}</td></tr>`;
+const filaTabla = f => `<tr data-fac="${f.id}"><td style="white-space:nowrap">${fechaAR(f.fecha)}</td><td style="white-space:nowrap">${esNc(f) ? 'NC ' : ''}${f.letra} ${f.numero}</td><td>${esc(f.receptor)}</td>`
+  + `<td class="col-detalle">${esc(f.detalle)}</td><td><span class="estado ${f.estado}">${ESTADOS[f.estado] || esc(f.estado)}</span></td><td class="num">${importeFila(f)}</td></tr>`;
 async function cargarHistorial() {
   try { facturasCache = await api('/facturas?limite=1000'); } catch (err) { toast(err.message); }
   $('#todas').innerHTML = facturasCache.map(filaTabla).join('') || '<tr class="vacio"><td colspan="6">Todavía no tiene facturas</td></tr>';
-  const total = facturasCache.filter(f => f.estado === 'autorizada').reduce((s, f) => s + f.importe_total, 0), n = facturasCache.length;
-  $('#tResumen').textContent = n ? `${me.razon_social} · ${n} ${n === 1 ? 'factura' : 'facturas'} · ${fmt(total)} facturado` : me.razon_social;
+  const total = facturasCache.filter(f => f.estado === 'autorizada').reduce((s, f) => s + (esNc(f) ? -1 : 1) * f.importe_total, 0), n = facturasCache.length;
+  $('#tResumen').textContent = n ? `${me.razon_social} · ${n} ${n === 1 ? 'comprobante' : 'comprobantes'} · ${fmt(total)} facturado (descontadas las notas de crédito)` : me.razon_social;
 }
 function abrirFactura(id) {
   const f = facturasCache.find(x => String(x.id) === String(id));
@@ -547,6 +551,7 @@ async function verFactura(id) {
   if (!f || f.estado !== 'autorizada') { toast('No encontramos esa factura'); go('historial'); return; }
   mostrarFactura(f);
   $('#okBox').hidden = !recienEmitida;
+  $('#okTit').textContent = esNc(f) ? '¡Nota de crédito emitida!' : '¡Factura emitida!';
   $('#fTitulo').hidden = recienEmitida;
   $('#fTitulo').textContent = f.tipo_nombre + ' ' + f.numero;
   recienEmitida = false;
@@ -565,10 +570,14 @@ function mostrarFactura(f) {
     + (f.letra === 'A' ? linea('Condición frente al IVA', esc(f.condicion_iva_receptor)) : '')
     + linea('Concepto', esc(f.detalle))
     + linea('Cond. de venta', esc(f.condicion_venta))
+    + (esNc(f) && f.asociada ? linea('Corrige a', `${esc(f.asociada.tipo_nombre)} ${esc(f.asociada.numero)} del ${fechaAR(f.asociada.fecha)}`) : '')
+    + (!esNc(f) && f.acreditado ? linea('Notas de crédito', '− ' + fmt(f.acreditado)) + linea(f.saldo > 0 ? 'Queda' : 'Estado', f.saldo > 0 ? fmt(f.saldo) : 'Anulada por completo') : '')
     + (f.letra === 'A' ? linea('Importe sin IVA', fmt(f.importe_neto)) + linea('IVA ' + pctTxt(f.alicuota), fmt(f.importe_iva)) : '')
     + `<div class="tot"><span>Total</span><span>${fmt(f.importe_total)}</span></div>`
     + (f.letra === 'B' ? `<div class="iva-cont">Régimen de Transparencia Fiscal al Consumidor (Ley 27.743) · IVA contenido: <b>${fmt(f.importe_iva)}</b></div>` : '')
     + `<div class="cae">CAE <b>${f.cae}</b> · Vto. ${vto}${f.entorno !== 'produccion' ? '<br><span class="ph">Entorno de ' + f.entorno + ': sin validez fiscal</span>' : ''}</div>`;
+  // Nota de crédito: solo sobre facturas, en la versión conectada al servidor y mientras quede saldo
+  $('#btnNc').hidden = SIMULADOR || esNc(f) || !(f.saldo > 0);
   // El original va al cliente con el que se factura: su mail y su celular se cargan en "Agregar cliente" / "Cambiar datos"
   $('#envPara').textContent = 'Para: ' + ((me && me.nombre_fantasia) || f.cliente);
   $('#envMail').value = (me && me.email) || '';
@@ -586,6 +595,46 @@ function descargar(file) {
   const url = URL.createObjectURL(file), a = document.createElement('a');
   a.href = url; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
+
+/* ---------- Nota de crédito: anular la factura o hacer un descuento ---------- */
+let ncModo = 'anular';
+function ncPintar() {
+  const f = ultimaFactura, esA = f.letra === 'A', desc = ncModo === 'descuento';
+  $$('#ncModo button').forEach(b => b.classList.toggle('on', b.dataset.v === ncModo));
+  $('#ncImpBox').hidden = !desc;
+  $('#ncImpLbl').textContent = esA ? 'Importe del descuento sin IVA' : 'Importe del descuento';
+  $('#ncImpHint').textContent = esA ? `El IVA (${pctTxt(f.alicuota)}) se suma solo. Queda de la factura: ${fmt(f.saldo)} con IVA.`
+    : `Queda de la factura: ${fmt(f.saldo)}.`;
+  $('#ncResumen').textContent = desc ? 'Se emite una nota de crédito por el descuento y la factura queda con el resto.'
+    : `Se emite una nota de crédito por ${fmt(f.saldo)} y la factura queda anulada${f.acreditado ? ' (lo que quedaba)' : ''}.`;
+}
+$('#btnNc').onclick = () => {
+  const f = ultimaFactura; ncModo = 'anular';
+  $('#fNc').reset();
+  $('#ncSobre').textContent = `Sobre la ${f.tipo_nombre} N° ${f.numero} del ${fechaAR(f.fecha)} a ${f.receptor}, por ${fmt(f.importe_total)}.`;
+  ncPintar(); cerrarSheets(); abrir('mNc');
+};
+$$('#ncModo button').forEach(b => b.onclick = () => { ncModo = b.dataset.v; ncPintar(); if (ncModo === 'descuento') $('#ncImporte').focus(); });
+$('#ncImporte').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^\d,]/g, '').replace(/,(?=.*,)/g, ''); });
+$('#fNc').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = ultimaFactura, body = {detalle: $('#ncDetalle').value.trim()};
+  if (ncModo === 'anular') body.anular = true;
+  else {
+    body.importe = parseFloat(($('#ncImporte').value || '0').replace(',', '.'));
+    if (!body.importe) return toast('Ingresá el importe del descuento');
+  }
+  if (!confirm(ncModo === 'anular' ? `¿Anular la ${f.tipo_nombre} N° ${f.numero}? Se emite la nota de crédito en ARCA y no se puede deshacer.`
+    : `¿Emitir una nota de crédito por el descuento? Se emite en ARCA y no se puede deshacer.`)) return;
+  const Ld = $('#load'); Ld.style.display = 'flex'; $('#loadTxt').textContent = 'Conectando con ARCA…';
+  $('#btnNcEmitir').disabled = true;
+  try {
+    const nc = await api(`/facturas/${f.id}/nota-credito`, {method: 'POST', body: JSON.stringify(body)});
+    cerrarSheets(); facturasCache = []; ultimaFactura = nc; recienEmitida = true;
+    go('factura/' + nc.id);
+  } catch (err) { toast(err.message); if (err.status >= 502) { cerrarSheets(); go('historial'); } }
+  finally { Ld.style.display = 'none'; $('#btnNcEmitir').disabled = false; }
+});
 
 /* ---------- Enviar la factura: el original al cliente y el duplicado al estudio ----------
    Una página web no puede mandar mails ni WhatsApp sola: se descarga el PDF y se abre el mail o el WhatsApp

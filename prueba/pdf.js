@@ -87,7 +87,7 @@ window.FacturaPdf = (function () {
       campo('Domicilio Comercial:', e.domicilio || '', 7.4, 49.6, { hasta: 104 });
       campo('Condición frente al IVA:', e.condicion_iva, 7.4, 58.4, { negrita: true, xv: 46.2 });
 
-      texto('FACTURA', 120.3, 27.3, 'bold', 18);
+      texto(f.clase === 'nc' ? 'NOTA DE CRÉDITO' : 'FACTURA', 120.3, 27.3, 'bold', f.clase === 'nc' ? 16 : 18);
       texto('Punto de Venta:', 120.3, 35, 'bold', 9);
       texto(pad(f.punto_venta, 5), 147.1, 35.3, 'bold', 10);
       texto('Comp. Nro:', 162.6, 35, 'bold', 9);
@@ -136,6 +136,11 @@ window.FacturaPdf = (function () {
       } else {
         der('0,00', 6, 0.4);
         der(n2(f.importe_total), 7);
+      }
+
+      // Nota de crédito: la factura que corrige
+      if (f.clase === 'nc' && f.asociada) {
+        campo('Comprobante asociado:', `${f.asociada.tipo_nombre} N° ${f.asociada.numero} del ${fechaAR(f.asociada.fecha)}`, 7.4, 154, { tam: 8.5 });
       }
 
       // Totales

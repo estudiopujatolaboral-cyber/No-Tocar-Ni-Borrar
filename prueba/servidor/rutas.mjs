@@ -1,7 +1,7 @@
 // Las direcciones /api que usa la página (las mismas que responde simulador.js)
 import {
   ErrorHttp, TIPOS_CBTE, CONDICIONES_IVA_RECEPTOR, CONDICIONES_POR_LETRA, ALICUOTAS_IVA, CONDICIONES_VENTA, DOC_TIPOS, TOPE_CF,
-  MONOTRIBUTO, validarCuit, aplicarDatos, prepararFactura, tiposDe, hoy, sumarDias, r2, numeroTxt, linkQr,
+  MONOTRIBUTO, validarCuit, aplicarDatos, prepararFactura, prepararNotaCredito, TIPOS_NC, tiposDe, hoy, sumarDias, r2, numeroTxt, linkQr,
 } from './reglas.mjs';
 import { q, uno } from './db.mjs';
 import { validarAcceso, leer, hashClave, claveOk, abrirSesion } from './sesion.mjs';
@@ -13,11 +13,11 @@ const num = x => x == null ? null : Number(x);
 async function clienteDict(c) {
   const ent = arca.entorno(), mes = hoy().slice(0, 7), desde = sumarDias(hoy(), -365);
   const t = await uno(`SELECT
-      COALESCE(SUM(importe_total) FILTER (WHERE estado = 'autorizada' AND fecha > $3), 0) AS f12,
-      COALESCE(SUM(importe_total) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4), 0) AS mes_total,
-      COALESCE(SUM(importe_neto) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4), 0) AS mes_neto,
-      COALESCE(SUM(importe_iva) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4), 0) AS mes_iva,
-      COUNT(*) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4) AS mes_n,
+      COALESCE(SUM(CASE WHEN tipo_cbte IN (3, 8, 13) THEN -importe_total ELSE importe_total END) FILTER (WHERE estado = 'autorizada' AND fecha > $3), 0) AS f12,
+      COALESCE(SUM(CASE WHEN tipo_cbte IN (3, 8, 13) THEN -importe_total ELSE importe_total END) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4), 0) AS mes_total,
+      COALESCE(SUM(CASE WHEN tipo_cbte IN (3, 8, 13) THEN -importe_neto ELSE importe_neto END) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4), 0) AS mes_neto,
+      COALESCE(SUM(CASE WHEN tipo_cbte IN (3, 8, 13) THEN -importe_iva ELSE importe_iva END) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4), 0) AS mes_iva,
+      COUNT(*) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4 AND tipo_cbte NOT IN (3, 8, 13)) AS mes_n,
       COUNT(*) AS total
     FROM facturas WHERE cuit_cliente = $1 AND entorno = $2`, [c.cuit, ent, desde, mes + '%']);
   const f12 = r2(+t.f12 + Number(c.ajuste_facturado_12m || 0)), tope = Number(c.tope_anual);
@@ -40,7 +40,16 @@ function fechasServicio(concepto, fecha) {
   return { fch_serv_desde: `${a}-${m}-01`, fch_serv_hasta: `${a}-${m}-${String(ultimo).padStart(2, '0')}`, fch_vto_pago: fecha };
 }
 
-function facturaDict(f, c) {
+// Notas de crédito hechas sobre las facturas (lo acreditado de cada una) y datos de la factura asociada
+async function extrasNc(filas) {
+  const ids = filas.map(f => f.id), asoc = filas.map(f => f.asociada_id).filter(Boolean);
+  const acred = ids.length ? await q(`SELECT asociada_id, SUM(importe_total) AS t FROM facturas
+      WHERE asociada_id = ANY($1::int[]) AND estado IN ('autorizada', 'pendiente') GROUP BY asociada_id`, [ids]) : [];
+  const orig = asoc.length ? await q('SELECT id, tipo_cbte, punto_venta, numero, fecha FROM facturas WHERE id = ANY($1::int[])', [asoc]) : [];
+  return { acred: Object.fromEntries(acred.map(r => [r.asociada_id, +r.t])), orig: Object.fromEntries(orig.map(r => [r.id, r])) };
+}
+
+function facturaDict(f, c, x = { acred: {}, orig: {} }) {
   const T = TIPOS_CBTE[f.tipo_cbte], alic = f.alicuota_id ? ALICUOTAS_IVA.find(a => a.id === f.alicuota_id).pct : null;
   const base = {
     id: f.id, tipo_cbte: f.tipo_cbte, letra: T.letra, tipo_nombre: T.nombre, cod: T.cod,
@@ -52,7 +61,15 @@ function facturaDict(f, c) {
     detalle: f.detalle, importe_neto: num(f.importe_neto), importe_iva: num(f.importe_iva), alicuota: alic,
     importe_total: num(f.importe_total), condicion_venta: f.condicion_venta,
     estado: f.estado, cae: f.cae, cae_vto: f.cae_vto, observaciones: f.observaciones, entorno: f.entorno,
+    clase: T.clase,
   };
+  if (T.clase === 'factura') { // cuánto se acreditó con notas de crédito y cuánto queda
+    base.acreditado = r2(x.acred[f.id] || 0);
+    base.saldo = r2(num(f.importe_total) - base.acreditado);
+  } else if (f.asociada_id && x.orig[f.asociada_id]) {
+    const o = x.orig[f.asociada_id];
+    base.asociada = { id: o.id, tipo_nombre: TIPOS_CBTE[o.tipo_cbte].nombre, numero: numeroTxt(o.punto_venta, o.numero), fecha: o.fecha };
+  }
   if (f.estado === 'autorizada' && f.entorno !== 'simulado') base.qr = linkQr({ ...f, cuit: c.cuit, importe_total: num(f.importe_total) });
   return base;
 }
@@ -79,14 +96,13 @@ async function verificarPendientes(cuit, filtro = {}) {
   }
 }
 
-async function emitir(c, body) {
+async function emitir(c, body, f = prepararFactura(c, body)) {
   const ent = arca.entorno();
-  const f = prepararFactura(c, body);
   if (ent !== 'simulado') {
     await verificarPendientes(c.cuit, { pv: f.punto_venta, tipo: f.tipo_cbte });
     const sigue = await uno("SELECT 1 FROM facturas WHERE cuit_cliente = $1 AND entorno = $2 AND estado = 'pendiente' AND punto_venta = $3 AND tipo_cbte = $4",
       [c.cuit, ent, f.punto_venta, f.tipo_cbte]);
-    if (sigue) throw new ErrorHttp(409, 'Hay una factura anterior esperando respuesta de ARCA. Esperá unos segundos y probá de nuevo.');
+    if (sigue) throw new ErrorHttp(409, 'Hay un comprobante anterior esperando respuesta de ARCA. Esperá unos segundos y probá de nuevo.');
   }
 
   for (let intento = 0; ; intento++) {
@@ -97,17 +113,17 @@ async function emitir(c, body) {
       : await arca.ultimoAutorizado(c.cuit, f.punto_venta, f.tipo_cbte) + 1;
 
     const fila = await uno(`INSERT INTO facturas (cuit_cliente, entorno, tipo_cbte, punto_venta, numero, fecha, concepto, doc_tipo, doc_nro,
-        receptor_nombre, receptor_domicilio, condicion_iva_receptor_id, detalle, importe_neto, importe_iva, importe_total, alicuota_id, condicion_venta, estado)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'pendiente') RETURNING id`,
+        receptor_nombre, receptor_domicilio, condicion_iva_receptor_id, detalle, importe_neto, importe_iva, importe_total, alicuota_id, condicion_venta, estado, asociada_id)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'pendiente',$19) RETURNING id`,
       [c.cuit, ent, f.tipo_cbte, f.punto_venta, f.numero, f.fecha, f.concepto, f.doc_tipo, f.doc_nro, f.receptor_nombre, f.receptor_domicilio,
-        f.condicion_iva_receptor_id, f.detalle, f.importe_neto, f.importe_iva, f.importe_total, f.alicuota_id, f.condicion_venta]);
+        f.condicion_iva_receptor_id, f.detalle, f.importe_neto, f.importe_iva, f.importe_total, f.alicuota_id, f.condicion_venta, f.asociado ? f.asociado.id : null]);
 
     let r;
     try {
       r = ent === 'simulado' ? arca.caeSimulado(f.fecha) : await arca.solicitarCae(f);
     } catch (e) {
       if (e instanceof arca.ArcaSinRespuesta) {
-        throw new ErrorHttp(504, 'ARCA no respondió. La factura quedó pendiente: en unos segundos se verifica sola en la lista de facturas. No la vuelvas a emitir.');
+        throw new ErrorHttp(504, 'ARCA no respondió. El comprobante quedó pendiente: en unos segundos se verifica sola en la lista de facturas. No la vuelvas a emitir.');
       }
       if (e instanceof arca.ArcaError) {
         // 10016: el número ya no es el próximo (otra factura salió al mismo tiempo): se reintenta con el siguiente
@@ -119,13 +135,14 @@ async function emitir(c, body) {
     }
     await q("UPDATE facturas SET estado = 'autorizada', cae = $2, cae_vto = $3, observaciones = $4 WHERE id = $1",
       [fila.id, r.cae, r.cae_vto, r.observaciones || '']);
-    if (body.guardar_receptor !== false && f.doc_tipo !== 99) {
+    if (body.guardar_receptor !== false && f.doc_tipo !== 99 && !f.asociado) {
       await q(`INSERT INTO receptores (cuit_cliente, doc_tipo, doc_nro, nombre, domicilio, condicion_iva_receptor_id) VALUES ($1,$2,$3,$4,$5,$6)
                ON CONFLICT (cuit_cliente, doc_tipo, doc_nro) DO UPDATE SET nombre = $4, condicion_iva_receptor_id = $6,
                  domicilio = CASE WHEN $5 <> '' THEN $5 ELSE receptores.domicilio END`,
         [c.cuit, f.doc_tipo, f.doc_nro, f.receptor_nombre, f.receptor_domicilio, f.condicion_iva_receptor_id]);
     }
-    return facturaDict(await uno('SELECT * FROM facturas WHERE id = $1', [fila.id]), c);
+    const nueva = await uno('SELECT * FROM facturas WHERE id = $1', [fila.id]);
+    return facturaDict(nueva, c, await extrasNc([nueva]));
   }
 }
 
@@ -269,9 +286,16 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
     if (arca.entorno() !== 'simulado') await verificarPendientes(c.cuit).catch(() => {});
     const limite = Math.min(Math.max(+(params.get('limite') || 50), 1), 1000);
     const filas = await q('SELECT * FROM facturas WHERE cuit_cliente = $1 AND entorno = $2 ORDER BY id DESC LIMIT $3', [c.cuit, arca.entorno(), limite]);
-    return filas.map(f => facturaDict(f, c));
+    const x = await extrasNc(filas);
+    return filas.map(f => facturaDict(f, c, x));
   }
   if (path === '/api/facturas' && metodo === 'POST') return emitir(c, body);
+  if ((m = path.match(/^\/api\/facturas\/(\d+)\/nota-credito$/)) && metodo === 'POST') {
+    const fac = await uno('SELECT * FROM facturas WHERE id = $1 AND cuit_cliente = $2 AND entorno = $3', [+m[1], c.cuit, arca.entorno()]);
+    if (!fac) throw new ErrorHttp(404, 'No encontramos esa factura');
+    const acred = (await extrasNc([fac])).acred[fac.id] || 0;
+    return emitir(c, body, prepararNotaCredito(c, fac, body, r2(Number(fac.importe_total) - acred)));
+  }
   throw new ErrorHttp(404, 'Not Found');
 }
 

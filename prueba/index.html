@@ -153,13 +153,14 @@
   <section class="vista" id="v-factura" hidden>
     <div class="contenedor">
       <a class="volver" href="#historial">← Facturas</a>
-      <div class="emitida" id="okBox" hidden><div class="okc">✓</div><div><h1>¡Factura emitida!</h1><p class="mut">ARCA aprobó el comprobante</p></div></div>
+      <div class="emitida" id="okBox" hidden><div class="okc">✓</div><div><h1 id="okTit">¡Factura emitida!</h1><p class="mut">ARCA aprobó el comprobante</p></div></div>
       <h1 class="titulo-factura" id="fTitulo"></h1>
       <div class="factura-grid">
         <div class="inv" id="inv"></div>
         <div class="panel acciones-factura">
           <button class="btn wa" type="button" id="btnCompartir">Compartir PDF</button>
           <button class="btn sec" type="button" id="btnVerPdf">Ver / descargar PDF</button>
+          <button class="btn sec" type="button" id="btnNc" hidden>Hacer nota de crédito</button>
           <a class="btn sec" href="#nueva">Emitir otra factura</a>
           <a class="btn sec" href="#home">Volver al inicio</a>
         </div>
@@ -229,6 +230,28 @@
   </div>
   <p class="hint">Para cambiar sus datos o darlo de baja, salí y usá los botones del ingreso, junto a "Agregar cliente".</p>
   <button class="reset" type="button" id="btnReiniciar">Reiniciar los datos de prueba</button>
+</div></div>
+
+<!-- Nota de crédito sobre la factura que se está viendo: anularla o hacer un descuento -->
+<div class="sheet" id="mNc"><div class="in">
+  <form id="fNc">
+    <h3>Nota de crédito</h3>
+    <p class="mut" id="ncSobre"></p>
+    <label>¿Qué querés hacer?</label>
+    <div class="seg" id="ncModo"><button class="on" type="button" data-v="anular">Anular la factura</button><button type="button" data-v="descuento">Hacer un descuento</button></div>
+    <div id="ncImpBox" hidden>
+      <label for="ncImporte" id="ncImpLbl">Importe del descuento</label>
+      <div class="importe"><span class="peso">$</span><input class="amount" id="ncImporte" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+      <p class="hint" id="ncImpHint"></p>
+    </div>
+    <label for="ncDetalle">Motivo (opcional, va en el comprobante)</label>
+    <input id="ncDetalle" maxlength="500" placeholder="Ej.: Bonificación por pago anticipado">
+    <p class="hint" id="ncResumen"></p>
+    <div class="pila separada">
+      <button class="btn" type="submit" id="btnNcEmitir">Emitir nota de crédito</button>
+      <button class="btn sec" type="button" data-close>Cancelar</button>
+    </div>
+  </form>
 </div></div>
 
 <!-- Cambiar datos o dar de baja: primero se pide el CUIT y la contraseña del cliente -->

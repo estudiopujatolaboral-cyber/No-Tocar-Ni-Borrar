@@ -1,10 +1,16 @@
 // Tablas y reglas de facturación (las mismas que usa simulador.js, para que la página se comporte igual).
 
 export const TIPOS_CBTE = {
-  1: { letra: 'A', nombre: 'Factura A', cod: '001' },
-  6: { letra: 'B', nombre: 'Factura B', cod: '006' },
-  11: { letra: 'C', nombre: 'Factura C', cod: '011' },
+  1: { letra: 'A', nombre: 'Factura A', cod: '001', clase: 'factura' },
+  6: { letra: 'B', nombre: 'Factura B', cod: '006', clase: 'factura' },
+  11: { letra: 'C', nombre: 'Factura C', cod: '011', clase: 'factura' },
+  3: { letra: 'A', nombre: 'Nota de Crédito A', cod: '003', clase: 'nc' },
+  8: { letra: 'B', nombre: 'Nota de Crédito B', cod: '008', clase: 'nc' },
+  13: { letra: 'C', nombre: 'Nota de Crédito C', cod: '013', clase: 'nc' },
 };
+// Nota de crédito que corresponde a cada factura (misma letra)
+export const NC_DE = { 1: 3, 6: 8, 11: 13 };
+export const TIPOS_NC = [3, 8, 13];
 export const MONOTRIBUTO = 'Responsable Monotributo';
 // Qué facturas emite cada condición frente al IVA del cliente
 export const EMISORES = {
@@ -119,7 +125,7 @@ export function prepararFactura(c, d) {
   const tipo = d.tipo_cbte == null
     ? (permitidos.length === 1 ? permitidos[0] : CONDICIONES_POR_LETRA.A.includes(cond) ? 1 : 6)
     : Number(d.tipo_cbte);
-  if (!TIPOS_CBTE[tipo]) throw new ErrorHttp(422, 'Tipo de comprobante inválido');
+  if (!TIPOS_CBTE[tipo] || TIPOS_CBTE[tipo].clase !== 'factura') throw new ErrorHttp(422, 'Tipo de comprobante inválido');
   if (!permitidos.includes(tipo)) throw new ErrorHttp(422, `Siendo ${c.condicion_iva}, ${c.razon_social} no puede emitir ${TIPOS_CBTE[tipo].nombre}: le corresponde ${permitidos.map(t => TIPOS_CBTE[t].nombre).join(' o ')}`);
   const letra = TIPOS_CBTE[tipo].letra;
   if (!CONDICIONES_POR_LETRA[letra].includes(cond)) {
@@ -152,6 +158,42 @@ export function prepararFactura(c, d) {
     cuit: c.cuit, tipo_cbte: tipo, punto_venta: c.punto_venta, fecha, concepto: c.concepto,
     doc_tipo: docTipo, doc_nro: docNro, receptor_nombre: nombre || 'Consumidor Final', receptor_domicilio: String(d.receptor_domicilio || '').trim().slice(0, 120),
     condicion_iva_receptor_id: cond, detalle, ...imp, condicion_venta: condVenta,
+  };
+}
+
+/* Nota de crédito sobre una factura autorizada: anula todo (anular: true) o una parte (descuento).
+   El importe se carga igual que en la factura: en la A sin IVA; en la B y la C, el total.
+   saldo: lo que queda de la factura después de las notas de crédito anteriores. */
+export function prepararNotaCredito(c, fac, d, saldo) {
+  if (c.activo === false) throw new ErrorHttp(409, `${c.razon_social} está dado de baja: reactivalo para poder hacer notas de crédito`);
+  const tipoFac = fac.tipo_cbte, tipo = NC_DE[tipoFac];
+  if (!tipo) throw new ErrorHttp(422, 'Solo se puede hacer una nota de crédito sobre una factura');
+  if (fac.estado !== 'autorizada') throw new ErrorHttp(409, 'La factura no está autorizada por ARCA');
+  if (!(saldo > 0.009)) throw new ErrorHttp(409, 'Esa factura ya está anulada por completo con notas de crédito');
+  const alicuota = fac.alicuota_id, total = Number(fac.importe_total);
+  let imp;
+  if (d.anular) {
+    if (saldo < total - 0.009) { // ya tenía un descuento: se anula lo que queda
+      imp = calcularImportes(tipoFac === 1 ? 6 : tipoFac, saldo, alicuota);
+    } else imp = { importe_neto: Number(fac.importe_neto), importe_iva: Number(fac.importe_iva), importe_total: total, alicuota_id: alicuota };
+  } else {
+    const monto = Number(d.importe);
+    if (!(monto > 0)) throw new ErrorHttp(422, 'El importe de la nota de crédito debe ser mayor a cero');
+    imp = calcularImportes(tipoFac, monto, alicuota);
+    if (imp.importe_total > saldo + 0.009) {
+      throw new ErrorHttp(422, `La nota de crédito no puede superar lo que queda de la factura (${saldo.toLocaleString('es-AR', { minimumFractionDigits: 2 })} con IVA incluido)`);
+    }
+  }
+  if (imp.alicuota_id === undefined) imp.alicuota_id = alicuota;
+  const letra = TIPOS_CBTE[tipo].letra, nro = numeroTxt(fac.punto_venta, fac.numero);
+  const detalle = String(d.detalle || '').trim().slice(0, 500)
+    || (d.anular ? `Anulación de la Factura ${letra} N° ${nro}` : `Descuento sobre la Factura ${letra} N° ${nro}`);
+  return {
+    cuit: c.cuit, tipo_cbte: tipo, punto_venta: fac.punto_venta, fecha: hoy(), concepto: fac.concepto,
+    doc_tipo: fac.doc_tipo, doc_nro: fac.doc_nro, receptor_nombre: fac.receptor_nombre, receptor_domicilio: fac.receptor_domicilio || '',
+    condicion_iva_receptor_id: fac.condicion_iva_receptor_id, detalle, ...imp, condicion_venta: fac.condicion_venta,
+    // Comprobante asociado (ARCA lo exige en las notas de crédito) y período de la factura original
+    asociado: { tipo: tipoFac, punto_venta: fac.punto_venta, numero: fac.numero, fecha: fac.fecha, cuit: c.cuit, id: fac.id },
   };
 }
 

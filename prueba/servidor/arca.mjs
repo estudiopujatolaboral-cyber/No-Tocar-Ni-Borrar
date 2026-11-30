@@ -242,10 +242,16 @@ export async function solicitarCae(f) {
     + `<ImpNeto>${imp(esC ? f.importe_total : f.importe_neto)}</ImpNeto><ImpOpEx>0.00</ImpOpEx><ImpTrib>0.00</ImpTrib>`
     + `<ImpIVA>${imp(esC ? 0 : f.importe_iva)}</ImpIVA>`;
   if (f.concepto === 2 || f.concepto === 3) { // servicios: período facturado (el mes) y vencimiento del pago
-    const [a, m] = f.fecha.split('-'), ultimo = new Date(Date.UTC(+a, +m, 0)).getUTCDate();
+    // En la nota de crédito, el período es el de la factura que corrige
+    const [a, m] = (f.asociado ? f.asociado.fecha : f.fecha).split('-'), ultimo = new Date(Date.UTC(+a, +m, 0)).getUTCDate();
     det += `<FchServDesde>${a}${m}01</FchServDesde><FchServHasta>${a}${m}${String(ultimo).padStart(2, '0')}</FchServHasta><FchVtoPago>${fecha}</FchVtoPago>`;
   }
   det += `<MonId>PES</MonId><MonCotiz>1</MonCotiz><CondicionIVAReceptorId>${f.condicion_iva_receptor_id}</CondicionIVAReceptorId>`;
+  if (f.asociado) { // nota de crédito: la factura que corrige
+    const s = f.asociado;
+    det += `<CbtesAsoc><CbteAsoc><Tipo>${s.tipo}</Tipo><PtoVta>${s.punto_venta}</PtoVta><Nro>${s.numero}</Nro>`
+      + `<Cuit>${s.cuit}</Cuit><CbteFch>${s.fecha.replace(/-/g, '')}</CbteFch></CbteAsoc></CbtesAsoc>`;
+  }
   if (!esC) det += `<Iva><AlicIva><Id>${f.alicuota_id}</Id><BaseImp>${imp(f.importe_neto)}</BaseImp><Importe>${imp(f.importe_iva)}</Importe></AlicIva></Iva>`;
 
   const r = await wsfe('FECAESolicitar', f.cuit,

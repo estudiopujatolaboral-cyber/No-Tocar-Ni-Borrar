@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS facturas (
   cae text, cae_vto text, observaciones text NOT NULL DEFAULT '',
   creado timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE facturas ADD COLUMN IF NOT EXISTS asociada_id int;
 CREATE INDEX IF NOT EXISTS facturas_cliente ON facturas (cuit_cliente, id DESC);
 CREATE TABLE IF NOT EXISTS arca_config (
   entorno text PRIMARY KEY, cuit text NOT NULL, clave_cifrada text NOT NULL, csr text NOT NULL,
