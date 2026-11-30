@@ -186,6 +186,23 @@ input:focus, select:focus { border-color: transparent; }
 .estado.pendiente { background: #fbf0d9; color: var(--warn); }
 .estado.rechazada { background: #f8e1de; color: var(--bad); }
 
+/* Enviar la factura: original al cliente, duplicado al estudio */
+.envio { max-width: 1000px; margin-top: 24px; }
+.envio h2 { font-size: 1.6rem; margin-bottom: 4px; }
+.envio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 14px; }
+.envio-caja { border: 1px solid var(--line); border-radius: 6px; padding: 18px; background: #fff; }
+.envio-caja h3 { font-size: 1.2rem; }
+.envio-caja .mut { margin: 2px 0 0; font-size: .9rem; }
+.envio-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.envio-btns.columna { grid-template-columns: 1fr; }
+.envio-btns .btn { width: 100%; }
+.envio-btns.columna .btn { flex-direction: column; gap: 2px; line-height: 1.25; }
+.envio-btns .btn small { display: block; font-weight: 400; font-size: .78rem; opacity: .85; overflow-wrap: anywhere; }
+.envio .hint { margin-top: 14px; }
+
+/* Aviso de por qué cambió la letra de la factura */
+.aviso-tipo { margin-top: 10px; padding: 10px 12px; background: #fbf0d9; border-left: 3px solid var(--warn); border-radius: 4px; font-size: .88rem; line-height: 1.45; color: var(--ink); }
+
 /* Ver la contraseña (botón con un ojo dentro del campo) */
 .pw { position: relative; }
 .pw input { padding-right: 48px; }
@@ -252,7 +269,7 @@ footer a:hover { text-decoration: underline; }
   nav { order: 3; width: 100%; overflow-x: auto; gap: 20px; padding-bottom: 2px; }
   .login-hero { padding: 40px 0; }
   /* minmax(0, 1fr): que el contenido largo (nombres, importes) no ensanche la columna */
-  .login-grid, .grid-2, .factura-grid { grid-template-columns: minmax(0, 1fr); }
+  .login-grid, .grid-2, .factura-grid, .envio-grid { grid-template-columns: minmax(0, 1fr); }
   .login-form { justify-self: stretch; max-width: none; }
   .acciones-factura { position: static; }
   .col-detalle { display: none; }
@@ -283,3 +300,4 @@ footer a:hover { text-decoration: underline; }
   .sheet { align-items: flex-end; padding: 0; }
   .sheet .in { max-width: none; border-radius: 10px 10px 0 0; max-height: 90vh; }
 }
+.topbar-prueba.real { color: #bfe3a8; }

@@ -6,7 +6,7 @@
    facturar más. Un cliente dado de baja se reactiva entrando con su contraseña.
    Cada cliente emite las facturas que le corresponden según su condición frente al IVA (ver EMISORES):
    Responsable Inscripto → A y B; Monotributo o Exento → C.
-   Validaciones como app/services/facturacion.py y PDF con el diseño de app/services/pdf.py (facturafacil).
+   Validaciones como app/services/facturacion.py (facturafacil). El PDF lo arma pdf.js, con el diseño del comprobante de ARCA.
    Los datos se guardan en localStorage y se releen en cada pedido (si hay dos pestañas abiertas, ven lo mismo).
    El CAE es inventado: todo sale como "SIN VALIDEZ FISCAL (PRUEBA)". */
 (function () {
@@ -17,11 +17,7 @@
   const hoy = () => iso(new Date());
   const sumarDias = (f, n) => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
   const dif = (a, b) => Math.round((new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) / 864e5);
-  const fechaAR = f => f ? f.split('-').reverse().join('/') : '';
-  const fmtCuit = c => c && c.length === 11 ? c.slice(0, 2) + '-' + c.slice(2, 10) + '-' + c.slice(10) : c;
-  const pesos = x => '$ ' + Number(x).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const r2 = x => Math.round(x * 100) / 100;
-  const pctTxt = p => String(p).replace('.', ',') + '%';
 
   // ---- Tablas (app/arca/constantes.py)
   // Tipos de comprobante de ARCA: 1 = Factura A, 6 = Factura B, 11 = Factura C.
@@ -39,7 +35,6 @@
     'IVA Sujeto Exento': [11],
   };
   const DOC_TIPOS = { 80: 'CUIT', 86: 'CUIL', 96: 'DNI', 99: 'Sin identificar' };
-  const CONCEPTOS = { 1: 'Productos', 2: 'Servicios', 3: 'Productos y servicios' };
   const CONDICIONES_IVA_RECEPTOR = {
     1: 'IVA Responsable Inscripto', 4: 'IVA Sujeto Exento', 5: 'Consumidor Final', 6: 'Responsable Monotributo',
     7: 'Sujeto No Categorizado', 8: 'Proveedor del Exterior', 9: 'Cliente del Exterior', 10: 'IVA Liberado – Ley N° 19.640',
@@ -76,7 +71,11 @@
   }
 
   // ---- Datos de ejemplo: un cliente por cada condición frente al IVA
-  const R = (id, doc_tipo, doc_nro, nombre, cond) => ({ id, doc_tipo, doc_nro, nombre, domicilio: '', condicion_iva_receptor_id: cond });
+  const R = (id, doc_tipo, doc_nro, nombre, cond, domicilio = '') => ({ id, doc_tipo, doc_nro, nombre, domicilio, condicion_iva_receptor_id: cond });
+  const DOM = {
+    sur: 'Av. Pellegrini 2450 - Rosario, Santa Fe', gomez: 'Mitre 845 - Rosario, Santa Fe',
+    roldan: 'Ruta 9 Km 312 - Roldán, Santa Fe', club: 'San Martín 500 - Pujato, Santa Fe',
+  };
 
   function armarCuenta(cliente, receptores, plan) {
     // plan: [días atrás, receptor (0 = consumidor final), concepto, importe, condición de venta, tipo de comprobante]
@@ -86,23 +85,32 @@
       numeros[tipo] = (numeros[tipo] || 0) + 1; // cada tipo de comprobante lleva su propia numeración
       return {
         id: 0, tipo_cbte: tipo, punto_venta: cliente.punto_venta, numero: numeros[tipo], fecha, concepto: cliente.concepto,
+        ...fechasServicio(cliente.concepto, fecha),
         doc_tipo: rec ? rec.doc_tipo : 99, doc_nro: rec ? rec.doc_nro : '0', receptor_nombre: rec ? rec.nombre : 'Consumidor Final',
-        receptor_domicilio: '', condicion_iva_receptor_id: rec ? rec.condicion_iva_receptor_id : 5,
+        receptor_domicilio: rec ? rec.domicilio : '', condicion_iva_receptor_id: rec ? rec.condicion_iva_receptor_id : 5,
         detalle, ...calcularImportes(tipo, monto, 5), condicion_venta: CONDICIONES_VENTA[cv], estado: 'autorizada',
         cae: caeSimulado(), cae_vto: sumarDias(fecha, 10), observaciones: '', entorno: 'prueba',
       };
     });
-    return { cliente: { password: 'prueba123', activo: true, baja_en: null, ajuste_facturado_12m: 0, ...cliente }, receptores, facturas };
+    return { cliente: { password: 'prueba123', activo: true, baja_en: null, ajuste_facturado_12m: 0, nombre_fantasia: '', iibb: '', email: '', celular: '', ...cliente }, receptores, facturas };
+  }
+  // Servicios: período facturado (el mes de la factura) y vencimiento del pago (el día de la factura).
+  // Es lo mismo que se le manda a ARCA en la versión real (servidor/arca.mjs y arca/Arca.php).
+  function fechasServicio(concepto, fecha) {
+    if (concepto !== 2 && concepto !== 3) return { fch_serv_desde: null, fch_serv_hasta: null, fch_vto_pago: null };
+    const [a, m] = fecha.split('-'), ultimo = new Date(+a, +m, 0).getDate();
+    return { fch_serv_desde: `${a}-${m}-01`, fch_serv_hasta: `${a}-${m}-${pad(ultimo, 2)}`, fch_vto_pago: fecha };
   }
 
   function datosIniciales() {
     const monotributo = armarCuenta({
-      id: 1, cuit: '20123456786', razon_social: 'Martín Gómez', domicilio: 'San Martín 1250, Rosario, Santa Fe',
-      condicion_iva: MONOTRIBUTO, categoria: 'D', punto_venta: 3, concepto: 2,
+      id: 1, cuit: '20123456786', razon_social: 'Martín Gómez', domicilio: 'San Martín 1250 - Rosario, Santa Fe',
+      condicion_iva: MONOTRIBUTO, categoria: 'D', punto_venta: 3, concepto: 2, iibb: '0213456786',
+      email: 'martin.gomez@ejemplo.com', celular: '341 6001234',
       tope_anual: 30628651.43, ajuste_facturado_12m: 1850000, inicio_actividades: '2021-03-01',
     }, [
-      R(1, 80, '30712345671', 'Distribuidora del Sur S.R.L.', 1), R(2, 80, '27301234568', 'María Laura Gómez', 6),
-      R(3, 96, '28456789', 'Juan Pérez', 5), R(4, 80, '20223334440', 'Taller Mecánico Roldán', 1),
+      R(1, 80, '30712345671', 'Distribuidora del Sur S.R.L.', 1, DOM.sur), R(2, 80, '27301234568', 'María Laura Gómez', 6, DOM.gomez),
+      R(3, 96, '28456789', 'Juan Pérez', 5), R(4, 80, '20223334440', 'Taller Mecánico Roldán', 1, DOM.roldan),
     ], [
       [318, 1, 'Honorarios profesionales', 1650000, 1, 11], [290, 2, 'Servicios prestados', 1420000, 4, 11], [262, 0, 'Asesoramiento', 980000, 0, 11],
       [236, 4, 'Mantenimiento mensual', 1750000, 1, 11], [205, 1, 'Honorarios profesionales', 1650000, 1, 11], [178, 3, 'Servicios prestados', 1210000, 4, 11],
@@ -110,12 +118,13 @@
       [64, 1, 'Honorarios profesionales', 1980000, 1, 11], [35, 2, 'Servicios prestados', 1640000, 4, 11], [9, 3, 'Servicios prestados', 1320000, 4, 11],
     ]);
     const inscripto = armarCuenta({
-      id: 2, cuit: '27234567891', razon_social: 'Carolina Ruiz', domicilio: 'Córdoba 1840, Rosario, Santa Fe',
+      id: 2, cuit: '27234567891', razon_social: 'Carolina Ruiz', domicilio: 'Córdoba 1840 - Rosario, Santa Fe',
       condicion_iva: 'IVA Responsable Inscripto', categoria: '', punto_venta: 2, concepto: 2,
-      tope_anual: 0, inicio_actividades: '2016-08-01',
+      nombre_fantasia: 'RUIZ CONSULTORA', iibb: '0219876541', tope_anual: 0, inicio_actividades: '2016-08-01',
+      email: 'carolina.ruiz@ejemplo.com', celular: '341 6005678',
     }, [
-      R(1, 80, '30712345671', 'Distribuidora del Sur S.R.L.', 1), R(2, 80, '20223334440', 'Taller Mecánico Roldán', 1),
-      R(3, 80, '27301234568', 'María Laura Gómez', 6), R(4, 80, '30555666779', 'Club Atlético Pujato', 4),
+      R(1, 80, '30712345671', 'Distribuidora del Sur S.R.L.', 1, DOM.sur), R(2, 80, '20223334440', 'Taller Mecánico Roldán', 1, DOM.roldan),
+      R(3, 80, '27301234568', 'María Laura Gómez', 6, DOM.gomez), R(4, 80, '30555666779', 'Club Atlético Pujato', 4, DOM.club),
       R(5, 96, '28456789', 'Juan Pérez', 5),
     ], [ // en la A el importe es sin IVA; en la B, el precio final
       [115, 1, 'Servicios de consultoría', 1200000, 1, 1], [98, 3, 'Honorarios profesionales', 450000, 1, 1], [84, 5, 'Asesoramiento técnico', 180000, 0, 6],
@@ -124,12 +133,12 @@
       [12, 2, 'Servicios de consultoría', 990000, 1, 1], [6, 5, 'Asesoramiento técnico', 210000, 4, 6], [2, 1, 'Servicios de consultoría', 1250000, 1, 1],
     ]);
     const exento = armarCuenta({
-      id: 3, cuit: '20301234563', razon_social: 'Pablo Sosa', domicilio: 'Belgrano 420, Pujato, Santa Fe',
-      condicion_iva: 'IVA Sujeto Exento', categoria: '', punto_venta: 1, concepto: 2,
-      tope_anual: 0, inicio_actividades: '2019-04-01',
+      id: 3, cuit: '20301234563', razon_social: 'Pablo Sosa', domicilio: 'Belgrano 420 - Pujato, Santa Fe',
+      condicion_iva: 'IVA Sujeto Exento', categoria: '', punto_venta: 1, concepto: 2, iibb: 'Exento',
+      tope_anual: 0, inicio_actividades: '2019-04-01', email: 'pablo.sosa@ejemplo.com', celular: '3464 400123',
     }, [
-      R(1, 96, '28456789', 'Juan Pérez', 5), R(2, 80, '30555666779', 'Club Atlético Pujato', 4),
-      R(3, 80, '30712345671', 'Distribuidora del Sur S.R.L.', 1),
+      R(1, 96, '28456789', 'Juan Pérez', 5), R(2, 80, '30555666779', 'Club Atlético Pujato', 4, DOM.club),
+      R(3, 80, '30712345671', 'Distribuidora del Sur S.R.L.', 1, DOM.sur),
     ], [
       [140, 2, 'Servicios de enseñanza', 380000, 1, 11], [110, 1, 'Clases particulares', 95000, 0, 11], [80, 3, 'Curso de capacitación', 620000, 1, 11],
       [52, 2, 'Servicios de enseñanza', 380000, 1, 11], [24, 1, 'Clases particulares', 95000, 4, 11], [5, 2, 'Servicios de enseñanza', 420000, 1, 11],
@@ -143,7 +152,7 @@
   }
 
   // Al cambiar los datos de ejemplo se sube la versión: lo guardado con una versión anterior se descarta.
-  const VERSION = 6;
+  const VERSION = 8;
   let db;
   function leerGuardado() { try { const j = JSON.parse(localStorage.getItem(CLAVE)); return j && j.v === VERSION ? j : null; } catch (e) { return null; } }
   function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(db)); } catch (e) { /* sin almacenamiento: queda en memoria */ } }
@@ -168,10 +177,12 @@
   function facturaDict(f, cta) {
     const c = cta.cliente;
     return {
-      id: f.id, tipo_cbte: f.tipo_cbte, letra: TIPOS_CBTE[f.tipo_cbte].letra, tipo_nombre: TIPOS_CBTE[f.tipo_cbte].nombre,
-      numero: pad(f.punto_venta, 5) + '-' + pad(f.numero, 8), fecha: f.fecha,
+      id: f.id, tipo_cbte: f.tipo_cbte, letra: TIPOS_CBTE[f.tipo_cbte].letra, tipo_nombre: TIPOS_CBTE[f.tipo_cbte].nombre, cod: TIPOS_CBTE[f.tipo_cbte].cod,
+      numero: pad(f.punto_venta, 5) + '-' + pad(f.numero, 8), punto_venta: f.punto_venta, nro: f.numero, fecha: f.fecha, concepto: f.concepto,
+      qr: f.estado === 'autorizada' ? linkQr(c, f) : null,
       cliente_id: c.id, cliente: c.razon_social, cuit: c.cuit, emisor_condicion: c.condicion_iva, // quién factura
-      receptor: f.receptor_nombre, doc_tipo: f.doc_tipo, doc_nro: f.doc_nro,
+      receptor: f.receptor_nombre, receptor_domicilio: f.receptor_domicilio || '', doc_tipo: f.doc_tipo, doc_nro: f.doc_nro,
+      fch_serv_desde: f.fch_serv_desde || null, fch_serv_hasta: f.fch_serv_hasta || null, fch_vto_pago: f.fch_vto_pago || null,
       condicion_iva_receptor: CONDICIONES_IVA_RECEPTOR[f.condicion_iva_receptor_id] || '',
       detalle: f.detalle, importe_neto: f.importe_neto, importe_iva: f.importe_iva,
       alicuota: f.alicuota_id ? ALICUOTAS_IVA.find(a => a.id === f.alicuota_id).pct : null,
@@ -193,7 +204,9 @@
     const c = cta.cliente, mes = hoy().slice(0, 7), f12 = facturado12m(cta);
     const delMes = cta.facturas.filter(f => f.estado === 'autorizada' && f.fecha.startsWith(mes));
     return {
-      id: c.id, cuit: c.cuit, razon_social: c.razon_social, domicilio: c.domicilio, condicion_iva: c.condicion_iva,
+      id: c.id, cuit: c.cuit, razon_social: c.razon_social, nombre_fantasia: c.nombre_fantasia || '', iibb: c.iibb || '',
+      domicilio: c.domicilio, condicion_iva: c.condicion_iva,
+      email: c.email || '', celular: c.celular || '', // para mandarle el original de sus facturas
       tipos_cbte: tiposDe(c), letras: tiposDe(c).map(t => t.letra),
       categoria: c.categoria, tope_anual: c.tope_anual, punto_venta: c.punto_venta, concepto: c.concepto,
       inicio_actividades: c.inicio_actividades || null, activo: c.activo !== false, baja_en: c.baja_en || null,
@@ -221,6 +234,14 @@
       c.punto_venta = pv;
     }
     if (d.domicilio !== undefined) c.domicilio = String(d.domicilio || '').trim();
+    if (d.nombre_fantasia !== undefined) c.nombre_fantasia = String(d.nombre_fantasia || '').trim().slice(0, 60); // va arriba en la factura
+    if (d.iibb !== undefined) c.iibb = String(d.iibb || '').trim().slice(0, 30); // N° de Ingresos Brutos o "Exento"
+    if (d.email !== undefined) { // mail y celular del cliente: ahí se le manda el original de cada factura
+      const email = String(d.email || '').trim().slice(0, 120);
+      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new ErrorHttp(422, 'El mail del cliente no es válido');
+      c.email = email;
+    }
+    if (d.celular !== undefined) c.celular = String(d.celular || '').replace(/[^\d+ ()-]/g, '').trim().slice(0, 30);
     if (d.concepto !== undefined) c.concepto = [1, 2, 3].includes(+d.concepto) ? +d.concepto : 2;
     if (d.inicio_actividades !== undefined) c.inicio_actividades = d.inicio_actividades || null;
     if (d.categoria !== undefined) c.categoria = String(d.categoria || '').trim().toUpperCase().slice(0, 2);
@@ -279,112 +300,34 @@
     const numero = cta.facturas.filter(f => f.punto_venta === c.punto_venta && f.tipo_cbte === tipo).reduce((m, f) => Math.max(m, f.numero), 0) + 1;
     const f = {
       id: todasLasFacturas().reduce((m, [x]) => Math.max(m, x.id), 0) + 1, tipo_cbte: tipo, punto_venta: c.punto_venta, numero, fecha, concepto: c.concepto,
-      doc_tipo: docTipo, doc_nro: docNro, receptor_nombre: nombre.trim(), receptor_domicilio: d.receptor_domicilio || '',
+      ...fechasServicio(c.concepto, fecha),
+      doc_tipo: docTipo, doc_nro: docNro, receptor_nombre: nombre.trim(), receptor_domicilio: String(d.receptor_domicilio || '').trim().slice(0, 120),
       condicion_iva_receptor_id: cond, detalle: detalle.trim(), ...imp, condicion_venta: condVenta,
       estado: 'autorizada', cae: caeSimulado(), cae_vto: sumarDias(fecha, 10), observaciones: '', entorno: 'prueba',
     };
     cta.facturas.push(f);
-    if (d.guardar_receptor !== false && docTipo !== 99 && !cta.receptores.some(r => r.doc_tipo === docTipo && r.doc_nro === docNro)) {
+    const conocido = cta.receptores.find(r => r.doc_tipo === docTipo && r.doc_nro === docNro);
+    if (conocido && f.receptor_domicilio) conocido.domicilio = f.receptor_domicilio; // queda el último domicilio usado
+    if (d.guardar_receptor !== false && docTipo !== 99 && !conocido) {
       cta.receptores.push({ id: cta.receptores.reduce((m, r) => Math.max(m, r.id), 0) + 1, doc_tipo: docTipo, doc_nro: docNro, nombre: f.receptor_nombre, domicilio: f.receptor_domicilio, condicion_iva_receptor_id: cond });
     }
     guardar();
     return facturaDict(f, cta);
   }
 
-  // ---- PDF con el mismo diseño que app/services/pdf.py (A4, medidas en mm)
-  function generarPdf(cta, f) {
-    if (!window.jspdf) throw new ErrorHttp(503, 'Para generar el PDF hace falta conexión a internet. Probá de nuevo con conexión.');
-    const c = cta.cliente, T = TIPOS_CBTE[f.tipo_cbte], { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: 'mm', format: 'a4' });
-    const W = 210, m = 15, t = s => String(s).replace(/–/g, '-');
-    const nro = pad(f.punto_venta, 5) + '-' + pad(f.numero, 8);
-    const alic = f.alicuota_id ? ALICUOTAS_IVA.find(a => a.id === f.alicuota_id).pct : 0;
-    pdf.setProperties({ title: T.nombre + ' ' + nro });
-    pdf.setLineWidth(0.3);
-    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10); pdf.text('ORIGINAL', W / 2, m, { align: 'center' });
-    const top = m + 6;
-    pdf.rect(m, top, W - 2 * m, 45); pdf.line(W / 2, top + 14, W / 2, top + 45);
-    pdf.rect(W / 2 - 8, top, 16, 14);
-    pdf.setFontSize(22); pdf.text(T.letra, W / 2, top + 10, { align: 'center' });
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(6); pdf.text('COD. ' + T.cod, W / 2, top + 13, { align: 'center' });
-    // Emisor (el cliente del estudio)
-    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(13); pdf.text(t(c.razon_social).slice(0, 40), m + 4, top + 8);
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5);
-    pdf.text(t('Domicilio: ' + (c.domicilio || '')).slice(0, 70), m + 4, top + 20);
-    pdf.text(t('Condición frente al IVA: ' + c.condicion_iva).slice(0, 70), m + 4, top + 25);
-    // Comprobante
-    const x = W / 2 + 12;
-    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(14); pdf.text('FACTURA', x, top + 6);
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5);
-    [`Punto de venta: ${pad(f.punto_venta, 5)}    Comp. Nro: ${pad(f.numero, 8)}`, `Fecha de emisión: ${fechaAR(f.fecha)}`,
-      `CUIT: ${fmtCuit(c.cuit)}`, `Ingresos Brutos: ${c.cuit}`, `Inicio de actividades: ${fechaAR(c.inicio_actividades) || '-'}`]
-      .forEach((l, i) => pdf.text(l, x, top + 6 + 5.5 * (i + 1)));
-    // Período (servicios)
-    let y = top + 45;
-    if (f.concepto === 2 || f.concepto === 3) {
-      const [a, mm] = f.fecha.split('-'), ultimo = new Date(+a, +mm, 0).getDate();
-      pdf.rect(m, y, W - 2 * m, 8);
-      pdf.text(`Período facturado desde: 01/${mm}/${a}   hasta: ${pad(ultimo, 2)}/${mm}/${a}   Vto. para el pago: ${fechaAR(f.fecha)}`, m + 4, y + 5.5);
-      y += 8;
-    }
-    // Receptor
-    pdf.rect(m, y, W - 2 * m, 20);
-    const doc = f.doc_tipo === 99 ? '' : `${DOC_TIPOS[f.doc_tipo]}: ${f.doc_tipo === 80 || f.doc_tipo === 86 ? fmtCuit(f.doc_nro) : f.doc_nro}`;
-    pdf.text(doc, m + 4, y + 6);
-    pdf.text(t('Apellido y Nombre / Razón Social: ' + f.receptor_nombre).slice(0, 60), W / 2, y + 6);
-    pdf.text(t('Condición frente al IVA: ' + (CONDICIONES_IVA_RECEPTOR[f.condicion_iva_receptor_id] || '')), m + 4, y + 12);
-    pdf.text(t('Domicilio: ' + (f.receptor_domicilio || '')).slice(0, 60), W / 2, y + 12);
-    pdf.text(t('Condición de venta: ' + f.condicion_venta), m + 4, y + 18);
-    y += 20;
-    // Detalle (en la A el subtotal va sin IVA; en la B y la C, con el precio final)
-    y += 8;
-    pdf.setFillColor(217, 217, 217); pdf.rect(m, y - 5, W - 2 * m, 7, 'F');
-    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(8.5);
-    pdf.text(`${CONCEPTOS[f.concepto] || 'Concepto'} / Descripción`, m + 3, y);
-    if (T.letra === 'A') pdf.text('Alícuota IVA', W - m - 45, y, { align: 'right' });
-    pdf.text('Subtotal', W - m - 3, y, { align: 'right' });
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9);
-    y += 9;
-    pdf.text(t(f.detalle).slice(0, T.letra === 'A' ? 60 : 95), m + 3, y);
-    if (T.letra === 'A') pdf.text(pctTxt(alic), W - m - 45, y, { align: 'right' });
-    pdf.text(pesos(T.letra === 'A' ? f.importe_neto : f.importe_total), W - m - 3, y, { align: 'right' });
-    // Totales
-    if (T.letra === 'A') {
-      pdf.rect(m, 194, W - 2 * m, 28);
-      pdf.setFontSize(9.5);
-      pdf.text('Importe Neto Gravado:', W - m - 80, 201); pdf.text(pesos(f.importe_neto), W - m - 4, 201, { align: 'right' });
-      pdf.text(`IVA ${pctTxt(alic)}:`, W - m - 80, 208); pdf.text(pesos(f.importe_iva), W - m - 4, 208, { align: 'right' });
-      pdf.setFont('helvetica', 'bold'); pdf.setFontSize(11);
-      pdf.text('Importe Total:', W - m - 80, 217); pdf.text(pesos(f.importe_total), W - m - 4, 217, { align: 'right' });
-    } else {
-      pdf.rect(m, 204, W - 2 * m, 18);
-      pdf.setFont('helvetica', 'bold'); pdf.setFontSize(11);
-      pdf.text('Importe Total:', W - m - 80, 215);
-      pdf.text(pesos(f.importe_total), W - m - 4, 215, { align: 'right' });
-      if (T.letra === 'B') { // Ley 27.743: en la B se informa el IVA contenido en el precio
-        pdf.setFontSize(7.5); pdf.text('Régimen de Transparencia Fiscal al Consumidor (Ley 27.743)', m + 4, 209.5);
-        pdf.setFont('helvetica', 'normal');
-        pdf.text('IVA Contenido: ' + pesos(f.importe_iva), m + 4, 214);
-        pdf.text('Otros Impuestos Nacionales Indirectos: ' + pesos(0), m + 4, 218.5);
-      }
-    }
-    // QR + CAE
-    pdf.setDrawColor(150); pdf.setLineDashPattern([1.5, 1.5], 0); pdf.rect(m, 232, 45, 45); pdf.setLineDashPattern([], 0); pdf.setDrawColor(0);
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(7); pdf.setTextColor(120);
-    pdf.text(['QR de ARCA', '(se genera con', 'el CAE real)'], m + 22.5, 251, { align: 'center' });
-    pdf.setTextColor(0);
-    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.text('Comprobante Autorizado', m + 50, 245);
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(7.5);
-    pdf.text('Esta Agencia no se responsabiliza por los datos ingresados en el detalle de la operación', m + 50, 267);
-    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10);
-    pdf.text(`CAE N°: ${f.cae}`, W - m, 245, { align: 'right' });
-    pdf.text(`Fecha de Vto. de CAE: ${fechaAR(f.cae_vto)}`, W - m, 251, { align: 'right' });
-    // Marca de agua (fuera de producción)
-    pdf.saveGraphicsState();
-    pdf.setGState(new pdf.GState({ opacity: 0.5 }));
-    pdf.setTextColor(217, 51, 51); pdf.setFontSize(24);
-    pdf.text('SIN VALIDEZ FISCAL (PRUEBA)', W / 2, 168, { align: 'center', angle: 25 });
-    pdf.restoreGraphicsState();
-    return pdf.output('blob');
+  // ---- PDF: mismo diseño que el comprobante de ARCA (pdf.js, el mismo que usa la versión conectada a ARCA)
+  // QR de ARCA (RG 4892), igual que Arca::linkQr y servidor/reglas.mjs. En la prueba el CAE es inventado.
+  function linkQr(c, f) {
+    const datos = {
+      ver: 1, fecha: f.fecha, cuit: +c.cuit, ptoVta: f.punto_venta, tipoCmp: f.tipo_cbte, nroCmp: f.numero,
+      importe: r2(f.importe_total), moneda: 'PES', ctz: 1, tipoDocRec: f.doc_tipo, nroDocRec: f.doc_tipo === 99 ? 0 : +f.doc_nro,
+      tipoCodAut: 'E', codAut: +f.cae,
+    };
+    return 'https://www.afip.gob.ar/fe/qr/?p=' + btoa(JSON.stringify(datos));
+  }
+  function generarPdf(cta, f, copia) {
+    if (!window.jspdf || !window.FacturaPdf) throw new ErrorHttp(503, 'Para generar el PDF hace falta conexión a internet. Probá de nuevo con conexión.');
+    return window.FacturaPdf.generar(facturaDict(f, cta), clienteDict(cta), copia ? { copias: [copia] } : {});
   }
 
   // ---- Enrutador
@@ -425,7 +368,7 @@
       if (password.length < 6) throw new ErrorHttp(422, 'La contraseña tiene que tener al menos 6 caracteres');
       const c = {
         id: Object.values(db.cuentas).reduce((mx, x) => Math.max(mx, x.cliente.id), 0) + 1, cuit, password,
-        domicilio: '', categoria: '', tope_anual: 0, ajuste_facturado_12m: 0, concepto: 2, inicio_actividades: null, activo: true, baja_en: null,
+        domicilio: '', nombre_fantasia: '', iibb: '', email: '', celular: '', categoria: '', tope_anual: 0, ajuste_facturado_12m: 0, concepto: 2, inicio_actividades: null, activo: true, baja_en: null,
       };
       aplicarDatos(c, body, true);
       db.cuentas[cuit] = { cliente: c, receptores: [], facturas: [] };
@@ -475,7 +418,7 @@
       const f = cta.facturas.find(x => x.id === +m[1]);
       if (!f) throw new ErrorHttp(404, 'No existe');
       if (f.estado !== 'autorizada') throw new ErrorHttp(409, 'La factura no está autorizada');
-      return { __blob: generarPdf(cta, f) };
+      return { __blob: generarPdf(cta, f, u.searchParams.get('copia')) }; // ?copia=ORIGINAL o DUPLICADO: una sola hoja
     }
     throw new ErrorHttp(404, 'Not Found');
   }

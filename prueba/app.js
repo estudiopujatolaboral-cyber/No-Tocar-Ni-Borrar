@@ -35,20 +35,36 @@ let recienEmitida = false;
 let accion = null, acceso = null; // "Cambiar datos" o "Dar de baja": el CUIT y la contraseña del cliente que se está modificando
 try { token = localStorage.getItem('ff_token'); } catch (e) {}
 
+/* Versión de prueba (simulador) o versión conectada a ARCA (servidor en Netlify).
+   La de prueba es la que se abre como archivo o desde el sitio del estudio en GitHub; en facturar.estudioquacquarini.com.ar
+   (o en la dirección de Netlify) se usa el servidor real. */
+const SIMULADOR = location.protocol === 'file:'
+  || (/(^|\.)estudioquacquarini\.com\.ar$|github\.io$/.test(location.hostname) && !location.hostname.startsWith('facturar.'));
+let accesoSrv = null; // permiso que da el servidor al poner el código del estudio
+try { accesoSrv = localStorage.getItem('ff_acceso_srv') || sessionStorage.getItem('ff_acceso_srv'); } catch (e) {}
+
 async function api(path, opts = {}) {
-  const r = await Simulador.fetch('/api' + path, { // en la versión real: fetch('/api' + path, ...)
+  const pedido = {
     ...opts,
-    headers: {'Content-Type': 'application/json', ...(token ? {Authorization: 'Bearer ' + token} : {}), ...(opts.headers || {})},
-  });
+    headers: {'Content-Type': 'application/json', ...(token ? {Authorization: 'Bearer ' + token} : {}),
+      ...(!SIMULADOR && accesoSrv ? {'X-Acceso': accesoSrv} : {}), ...(opts.headers || {})},
+  };
+  let r;
+  try { r = SIMULADOR ? await Simulador.fetch('/api' + path, pedido) : await fetch('/api' + path, pedido); }
+  catch (e) { const err = new Error('No hay conexión con el servidor. Revisá internet y probá de nuevo.'); err.status = 0; throw err; }
+  let j = null;
+  if (!opts.raw) { try { j = await r.json(); } catch (e) {} }
+  // Venció el permiso del código del estudio: se vuelve a pedir
+  if (r.status === 401 && j && j.detail === 'acceso') { cerrarAcceso(false); throw new Error('Volvé a ingresar el código del estudio.'); }
   // En el ingreso y en los clientes, 401 es CUIT o contraseña mal escritos; en lo demás, que venció la sesión
-  const publica = path.startsWith('/auth/') || path.startsWith('/clientes');
+  const publica = path.startsWith('/auth/') || path.startsWith('/clientes') || path.startsWith('/acceso');
   if (r.status === 401 && !publica) { salir(false); throw new Error('La sesión venció. Ingresá de nuevo.'); }
   if (!r.ok) {
-    let msg = 'Error ' + r.status;
-    try { const j = await r.json(); msg = typeof j.detail === 'string' ? j.detail : (j.detail?.[0]?.msg || msg); } catch (e) {}
+    let msg = r.status >= 502 ? 'El servidor tardó demasiado en responder.' : 'Error ' + r.status;
+    if (j) msg = typeof j.detail === 'string' ? j.detail : (j.detail?.[0]?.msg || msg);
     const err = new Error(msg); err.status = r.status; throw err;
   }
-  return opts.raw ? r : r.json();
+  return opts.raw ? r : j;
 }
 
 function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', 3500); }
@@ -123,7 +139,7 @@ const ACCESO = {sal: 'ff-quacquarini-acceso-v1', vueltas: 210000, huella: '9a8a5
 const MAX_INTENTOS = 5, ESPERA_MS = 60000;
 const leerDe = (donde, k) => { try { return window[donde].getItem(k); } catch (e) { return null; } };
 const anotar = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
-let accesoOk = [leerDe('localStorage', 'ff_acceso'), leerDe('sessionStorage', 'ff_acceso')].includes(ACCESO.huella);
+let accesoOk = SIMULADOR ? [leerDe('localStorage', 'ff_acceso'), leerDe('sessionStorage', 'ff_acceso')].includes(ACCESO.huella) : !!accesoSrv;
 
 async function huellaDe(codigo) {
   const enc = new TextEncoder();
@@ -134,6 +150,17 @@ async function huellaDe(codigo) {
 $('#fPuerta').addEventListener('submit', async e => {
   e.preventDefault();
   const msg = t => $('#pMsg').textContent = t;
+  if (!SIMULADOR) { // en la versión real el código lo controla el servidor
+    $('#btnPuerta').disabled = true; msg('');
+    try {
+      const r = await api('/acceso', {method: 'POST', body: JSON.stringify({codigo: $('#pCodigo').value, recordar: $('#pRecordar').checked})});
+      accesoSrv = r.acceso;
+      try { ($('#pRecordar').checked ? localStorage : sessionStorage).setItem('ff_acceso_srv', accesoSrv); } catch (err) {}
+    } catch (err) { msg(err.message); $('#pCodigo').select(); return; }
+    finally { $('#btnPuerta').disabled = false; }
+    accesoOk = true; $('#pCodigo').value = '';
+    return arrancar();
+  }
   const hasta = +(leerDe('localStorage', 'ff_acceso_espera') || 0);
   if (Date.now() < hasta) return msg(`Demasiados intentos. Probá de nuevo en ${Math.ceil((hasta - Date.now()) / 1000)} segundos.`);
   const codigo = $('#pCodigo').value.trim(); // distingue mayúsculas y minúsculas
@@ -154,10 +181,11 @@ $('#fPuerta').addEventListener('submit', async e => {
   arrancar();
 });
 // Para una computadora compartida: vuelve a pedir el código
-$('#btnCerrarAcceso').onclick = () => {
-  try { localStorage.removeItem('ff_acceso'); sessionStorage.removeItem('ff_acceso'); } catch (e) {}
-  accesoOk = false; salir(false); toast('Se cerró el acceso en esta computadora');
-};
+function cerrarAcceso(aviso = true) {
+  try { ['ff_acceso', 'ff_acceso_srv'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (e) {}
+  accesoOk = false; accesoSrv = null; salir(false); if (aviso) toast('Se cerró el acceso en esta computadora');
+}
+$('#btnCerrarAcceso').onclick = () => cerrarAcceso();
 
 /* ---------- Ingreso con el CUIT y la contraseña del cliente ---------- */
 function guardarToken(t) { token = t; try { localStorage.setItem('ff_token', t); } catch (e) {} }
@@ -193,7 +221,8 @@ function pintarCliente() {
   $('#uNombre').textContent = me.razon_social;
   $('#uCuit').textContent = 'CUIT ' + fmtCuit(me.cuit);
   $('#cuentaTxt').innerHTML = `<b style="color:var(--ink)">${esc(me.razon_social)}</b><br>CUIT ${esc(fmtCuit(me.cuit))} · Punto de venta ${me.punto_venta}`
-    + `<br>${esc(me.condicion_iva)} · Emite ${esc(letrasTxt(me.tipos_cbte, ' y '))}`;
+    + `<br>${esc(me.condicion_iva)} · Emite ${esc(letrasTxt(me.tipos_cbte, ' y '))}`
+    + `<br>Mail: ${esc(me.email || 'sin cargar')} · Celular: ${esc(me.celular || 'sin cargar')}`;
 }
 
 function salir(aviso = true) {
@@ -270,6 +299,8 @@ $('#btnAgregar').onclick = () => abrirFormCliente(null);
 $('#fCli').addEventListener('submit', async e => {
   e.preventDefault();
   if ($('#cPw').value !== $('#cPw2').value) return toast('Las contraseñas no coinciden');
+  if ($('#cMail').value.trim() && !mailValido($('#cMail').value.trim())) { $('#cMail').focus(); return toast('Revisá el mail del cliente'); }
+  if ($('#cCel').value.trim() && !celularWa($('#cCel').value)) { $('#cCel').focus(); return toast('Revisá el celular: característica sin 0 y número sin 15 (ej.: 341 5123456)'); }
   const d = {};
   for (const el of e.target.elements) {
     if (!el.name || el.disabled) continue;
@@ -371,8 +402,29 @@ function ponerModo(v) {
 }
 $$('#segCli button').forEach(b => b.onclick = () => ponerModo(b.dataset.v));
 
+// La letra la elige el empleado: elegir un receptor nunca la cambia.
+// Si el receptor no puede ir con esa letra tal como está guardado (por ejemplo, un Responsable Inscripto en una B),
+// va con la condición que admite la letra (en la B, Consumidor Final) y queda un aviso fijo que lo explica.
+let receptorElegido = null; // receptor frecuente cargado: se guarda para saber su condición real
+function avisoTipo(txt) { const a = $('#tipoAviso'); a.textContent = txt || ''; a.hidden = !txt; }
+const condNombre = id => (params.condiciones_iva_receptor.find(c => c.id === +id) || {}).nombre || '';
+// Condición real del receptor cargado: la guardada si es un frecuente sin tocar; si no, la elegida en la lista
+const condReal = () => receptorElegido && $('#docNro').value === String(receptorElegido.doc_nro)
+  ? receptorElegido.condicion_iva_receptor_id : +$('#condIva').value;
+function ponerCondicion(L, real) {
+  const permitidas = params.condiciones_por_letra[L];
+  $('#condIva').value = String(permitidas.includes(real) ? real : L === 'B' ? 5 : 1);
+  const nombre = $('#recNombre').value.trim() || 'El receptor';
+  const hay = modo === 'doc' && ($('#recNombre').value.trim() || $('#docNro').value.trim());
+  if (!hay || L === 'C' || permitidas.includes(real)) return avisoTipo('');
+  avisoTipo(L === 'B'
+    ? `${nombre} es ${condNombre(real)}: en esta Factura B va como Consumidor Final. Si compra para su actividad, ARCA pide Factura A.`
+    : `${nombre} es ${condNombre(real)}: la Factura A es solo para Responsables Inscriptos y Monotributistas. A este receptor le corresponde Factura B.`);
+}
+
 // Al elegir la letra se acomoda el formulario: a quién se le puede facturar y cómo se carga el importe
 function aplicarTipo(id) {
+  const real = condReal(); // antes de rearmar la lista de condiciones
   tipo = id;
   const L = letra(), esA = L === 'A';
   $$('#segTipo button').forEach(b => b.classList.toggle('on', +b.dataset.t === id));
@@ -385,10 +437,10 @@ function aplicarTipo(id) {
   if (esA) { ponerModo('doc'); $('#docTipo').value = '80'; }
   $('#docTipo').disabled = esA;
   // Condiciones del receptor que admite esta letra
-  const permitidas = params.condiciones_por_letra[L], actual = +$('#condIva').value;
+  const permitidas = params.condiciones_por_letra[L];
   $('#condIva').innerHTML = params.condiciones_iva_receptor.filter(c => permitidas.includes(c.id))
     .map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
-  $('#condIva').value = String(permitidas.includes(actual) ? actual : L === 'B' ? 5 : 1);
+  ponerCondicion(L, real);
   // Importe: en la A sin IVA, en la B con IVA incluido, en la C sin IVA
   $('#lblImporte').textContent = esA ? 'Importe sin IVA' : L === 'B' ? 'Precio final (IVA incluido)' : 'Importe';
   $('#alicBox').hidden = L === 'C';
@@ -417,6 +469,7 @@ $('#conceptos').innerHTML = CONCEPTOS_RAPIDOS.map(n => `<span class="chip">${n}<
 $$('#conceptos .chip').forEach(c => c.onclick = () => $('#detalle').value = c.textContent);
 $('#pago').addEventListener('change', () => $('#pagoHint').textContent = HINTS[$('#pago').value] || '');
 $('#docTipo').addEventListener('change', () => { if ($('#docTipo').value === '96') $('#condIva').value = '5'; });
+$('#condIva').addEventListener('change', () => avisoTipo('')); // la eligió el empleado a mano
 $('#importe').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^\d,]/g, '').replace(/,(?=.*,)/g, ''); calcular(); });
 $('#alicuota').addEventListener('change', calcular);
 
@@ -432,6 +485,7 @@ async function prepararNueva() {
     $('#segTipo').innerHTML = me.tipos_cbte.map(t => `<button type="button" data-t="${t.id}">${esc(t.nombre)}</button>`).join('');
     $('#segTipo').classList.toggle('unico', me.tipos_cbte.length === 1);
     $$('#segTipo button').forEach(b => b.onclick = () => aplicarTipo(+b.dataset.t));
+    avisoTipo('');
     const sigue = me.tipos_cbte.some(t => t.id === tipo);
     aplicarTipo(sigue ? tipo : (me.tipos_cbte.find(t => t.letra === 'B') || me.tipos_cbte[0]).id);
 
@@ -439,14 +493,12 @@ async function prepararNueva() {
     $('#frecuentes').innerHTML = receptores.slice(0, 8).map(r => `<span class="chip" data-r="${r.id}">${esc(r.nombre)}</span>`).join('');
     $$('#frecuentes .chip').forEach(c => c.onclick = () => {
       const r = receptores.find(x => x.id == c.dataset.r);
-      if (me.tipos_cbte.length > 1) { // Responsable Inscripto: la letra la define el receptor
-        const L = params.condiciones_por_letra.A.includes(r.condicion_iva_receptor_id) ? 'A' : 'B';
-        const t = me.tipos_cbte.find(x => x.letra === L);
-        if (t && t.id !== tipo) { aplicarTipo(t.id); toast(`A ${r.nombre} le corresponde Factura ${L}`); }
-      }
+      receptorElegido = r; // la letra no cambia: se cargan sus datos en la factura elegida
       ponerModo('doc');
       $$('#frecuentes .chip').forEach(x => x.classList.toggle('on', x === c));
-      $('#docTipo').value = r.doc_tipo; $('#docNro').value = r.doc_nro; $('#recNombre').value = r.nombre; $('#condIva').value = r.condicion_iva_receptor_id;
+      $('#docTipo').value = r.doc_tipo; $('#docNro').value = r.doc_nro; $('#recNombre').value = r.nombre;
+      $('#recDom').value = r.domicilio || '';
+      ponerCondicion(letra(), r.condicion_iva_receptor_id);
     });
     $('#detalle').focus();
   } catch (err) { toast(err.message); }
@@ -456,13 +508,15 @@ $('#btnEmitir').onclick = async () => {
   const importe = parseFloat(($('#importe').value || '0').replace(',', '.'));
   if (!importe) return toast('Ingresá un importe');
   if (!$('#detalle').value.trim()) return toast('Completá el concepto');
+  // Factura A a un receptor que no es Responsable Inscripto ni Monotributista: saldría con datos falsos
+  if (letra() === 'A' && !$('#tipoAviso').hidden) return toast($('#tipoAviso').textContent);
   const L = letra();
   const body = {tipo_cbte: tipo, detalle: $('#detalle').value.trim(), condicion_venta: $('#pago').value};
   body[L === 'A' ? 'importe_neto' : 'importe_total'] = importe;
   if (L !== 'C') body.alicuota_id = +$('#alicuota').value;
   if (modo === 'doc') {
     Object.assign(body, {doc_tipo: +$('#docTipo').value, doc_nro: $('#docNro').value.replace(/\D/g, ''),
-      receptor_nombre: $('#recNombre').value.trim(), condicion_iva_receptor_id: +$('#condIva').value});
+      receptor_nombre: $('#recNombre').value.trim(), receptor_domicilio: $('#recDom').value.trim(), condicion_iva_receptor_id: +$('#condIva').value});
     if (!body.doc_nro || !body.receptor_nombre) return toast('Completá el documento y el nombre del receptor');
   }
   const Ld = $('#load'); Ld.style.display = 'flex'; $('#loadTxt').textContent = 'Conectando con ARCA…';
@@ -471,11 +525,15 @@ $('#btnEmitir').onclick = async () => {
   try {
     const f = await api('/facturas', {method: 'POST', body: JSON.stringify(body)});
     ultimaFactura = f;
-    $('#importe').value = ''; $('#docNro').value = ''; $('#recNombre').value = ''; calcular();
+    $('#importe').value = ''; $('#docNro').value = ''; $('#recNombre').value = ''; $('#recDom').value = ''; receptorElegido = null; avisoTipo(''); calcular();
     $$('#frecuentes .chip').forEach(x => x.classList.remove('on'));
     recienEmitida = true;
     go('factura/' + f.id);
-  } catch (err) { toast(err.message); }
+  } catch (err) {
+    toast(err.message);
+    // ARCA no contestó: la factura queda pendiente y se ve en la lista (no hay que volver a emitirla)
+    if (err.status >= 502) { $('#importe').value = ''; calcular(); go('historial'); }
+  }
   finally { clearTimeout(t); Ld.style.display = 'none'; $('#btnEmitir').disabled = false; }
 };
 
@@ -511,12 +569,74 @@ function mostrarFactura(f) {
     + `<div class="tot"><span>Total</span><span>${fmt(f.importe_total)}</span></div>`
     + (f.letra === 'B' ? `<div class="iva-cont">Régimen de Transparencia Fiscal al Consumidor (Ley 27.743) · IVA contenido: <b>${fmt(f.importe_iva)}</b></div>` : '')
     + `<div class="cae">CAE <b>${f.cae}</b> · Vto. ${vto}${f.entorno !== 'produccion' ? '<br><span class="ph">Entorno de ' + f.entorno + ': sin validez fiscal</span>' : ''}</div>`;
+  // El original va al cliente con el que se factura: su mail y su celular se cargan en "Agregar cliente" / "Cambiar datos"
+  $('#envPara').textContent = 'Para: ' + ((me && me.nombre_fantasia) || f.cliente);
+  $('#envMail').value = (me && me.email) || '';
+  $('#envCel').value = (me && me.celular) || '';
 }
 
-async function pdfBlob(f) {
-  const r = await api(`/facturas/${f.id}/pdf`, {raw: true});
-  return new File([await r.blob()], `${f.cuit}_Factura_${f.letra}_${f.numero}.pdf`, {type: 'application/pdf'});
+// copia: sin nada, las tres hojas; 'ORIGINAL' o 'DUPLICADO', solo esa hoja
+async function pdfBlob(f, copia) {
+  const nombre = FacturaPdf.nombreArchivo(f, copia); // como el de ARCA: 20123456786_011_00003_00000026.pdf
+  if (!SIMULADOR) return new File([FacturaPdf.generar(f, me, copia ? {copias: [copia]} : {})], nombre, {type: 'application/pdf'}); // con el QR de ARCA
+  const r = await api(`/facturas/${f.id}/pdf${copia ? '?copia=' + copia : ''}`, {raw: true});
+  return new File([await r.blob()], nombre, {type: 'application/pdf'});
 }
+function descargar(file) {
+  const url = URL.createObjectURL(file), a = document.createElement('a');
+  a.href = url; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+/* ---------- Enviar la factura: el original al cliente y el duplicado al estudio ----------
+   Una página web no puede mandar mails ni WhatsApp sola: se descarga el PDF y se abre el mail o el WhatsApp
+   con el destinatario y el mensaje listos; el empleado adjunta el PDF y envía. */
+const ESTUDIO = {mail: 'contacto@estudioquacquarini.com.ar', whatsapp: '5493464697225'}; // celular del estudio (Pujato)
+const mailValido = s => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
+// Celular argentino para WhatsApp: 549 + característica sin 0 + número sin 15 (10 dígitos)
+function celularWa(txt) {
+  let d = String(txt || '').replace(/\D/g, '');
+  if (d.startsWith('549')) d = d.slice(3); else if (d.startsWith('54')) d = d.slice(2);
+  if (d.startsWith('0')) d = d.slice(1);
+  if (d.length === 12) for (const n of [4, 3, 2]) if (d.slice(n, n + 2) === '15') { d = d.slice(0, n) + d.slice(n + 2); break; }
+  return d.length === 10 ? '549' + d : null;
+}
+function textoEnvio(f, alEstudio) {
+  const datos = `${f.tipo_nombre} N° ${f.numero} del ${fechaAR(f.fecha)} por ${fmt(f.importe_total)}`;
+  const doc = f.doc_tipo === 96 ? ` (DNI ${f.doc_nro})` : f.doc_tipo === 80 ? ` (CUIT ${fmtCuit(f.doc_nro)})` : '';
+  if (!alEstudio) { // del estudio a su cliente
+    return {asunto: `${f.tipo_nombre} N° ${f.numero} - ${f.receptor}`,
+      cuerpo: `Hola ${f.cliente}, te enviamos el original de la ${datos}, emitida a ${f.receptor}${doc}. Te adjuntamos el PDF.\n\nSaludos,\nEstudio Contable José A. Quacquarini y Asoc.`};
+  }
+  return {asunto: `Duplicado ${f.tipo_nombre} N° ${f.numero} - ${f.cliente}`,
+    cuerpo: `Duplicado de la ${datos}.\n\nEmitió: ${f.cliente} (CUIT ${fmtCuit(f.cuit)})\nReceptor: ${f.receptor}${doc}\nCAE: ${f.cae}\n\nTe adjunto el PDF.`};
+}
+async function enviar(alEstudio, canal) {
+  const f = ultimaFactura;
+  let destino;
+  if (alEstudio) destino = canal === 'mail' ? ESTUDIO.mail : ESTUDIO.whatsapp;
+  else if (canal === 'mail') {
+    destino = $('#envMail').value.trim();
+    if (!mailValido(destino)) { $('#envMail').focus(); return toast(destino ? 'Revisá el mail del cliente' : 'El cliente no tiene mail cargado: escribilo acá o cargalo en "Cambiar datos"'); }
+  } else {
+    const cel = $('#envCel').value.trim();
+    destino = celularWa(cel);
+    if (!destino) { $('#envCel').focus(); return toast(cel ? 'Revisá el celular: característica sin 0 y número sin 15 (ej.: 341 5123456)' : 'El cliente no tiene celular cargado: escribilo acá o cargalo en "Cambiar datos"'); }
+  }
+  try {
+    const copia = alEstudio ? 'DUPLICADO' : 'ORIGINAL', file = await pdfBlob(f, copia);
+    descargar(file);
+    const {asunto, cuerpo} = textoEnvio(f, alEstudio), a = document.createElement('a');
+    a.href = canal === 'mail' ? `mailto:${destino}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`
+      : `https://wa.me/${destino}?text=${encodeURIComponent(cuerpo)}`;
+    if (canal !== 'mail') { a.target = '_blank'; a.rel = 'noopener'; }
+    a.click();
+    toast(`Se descargó el ${copia.toLowerCase()} (${file.name}): adjuntalo en el ${canal === 'mail' ? 'mail' : 'chat de WhatsApp'} que se abrió y envialo.`);
+  } catch (err) { toast(err.message); }
+}
+$('#btnMailCli').onclick = () => enviar(false, 'mail');
+$('#btnWaCli').onclick = () => enviar(false, 'whatsapp');
+$('#btnMailEst').onclick = () => enviar(true, 'mail');
+$('#btnWaEst').onclick = () => enviar(true, 'whatsapp');
 $('#btnVerPdf').onclick = async () => {
   try { const file = await pdfBlob(ultimaFactura); const url = URL.createObjectURL(file); const a = document.createElement('a'); a.href = url; a.download = file.name; a.target = '_blank'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
   catch (err) { toast(err.message); }
@@ -534,7 +654,23 @@ $('#btnCompartir').onclick = async () => {
 };
 
 /* ---------- Arranque: primero el código del estudio, después el ingreso del cliente ---------- */
+const ENTORNOS = {
+  simulado: 'Servidor de prueba · sin conexión con ARCA (CAE inventado)',
+  homologacion: 'Conectado a ARCA en homologación · facturas de prueba, sin validez fiscal',
+  produccion: 'Conectado a ARCA',
+};
 async function arrancar() {
+  if (!SIMULADOR) { // versión real: sin clientes de ejemplo ni "reiniciar"
+    $$('.demo, #btnReiniciar').forEach(e => e.style.display = 'none');
+    $('#lnkArca').style.display = '';
+    if (accesoOk) {
+      try {
+        params = params || await api('/parametros');
+        $('.topbar-prueba').textContent = ENTORNOS[params.entorno] || '';
+        $('.topbar-prueba').classList.toggle('real', params.entorno === 'produccion');
+      } catch (e) { if (!accesoOk) return render(); toast(e.message); }
+    }
+  }
   if (accesoOk && token) { try { await entrar(); return; } catch (e) { /* sesión vencida o cliente dado de baja: se muestra el ingreso */ } }
   render();
 }
