@@ -590,7 +590,8 @@ function descargar(file) {
 /* ---------- Enviar la factura: el original al cliente y el duplicado al estudio ----------
    Una página web no puede mandar mails ni WhatsApp sola: se descarga el PDF y se abre el mail o el WhatsApp
    con el destinatario y el mensaje listos; el empleado adjunta el PDF y envía. */
-const ESTUDIO = {mail: 'contacto@estudioquacquarini.com.ar', whatsapp: '5493464697225'}; // celular del estudio (Pujato)
+// Los mismos números que figuran en Contacto del sitio (wa.me/5493464697225 y wa.me/543464553622)
+const ESTUDIO = {mail: 'contacto@estudioquacquarini.com.ar', whatsapp: {pujato: '5493464697225', rosario: '543464553622'}};
 const mailValido = s => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
 // Celular argentino para WhatsApp: 549 + característica sin 0 + número sin 15 (10 dígitos)
 function celularWa(txt) {
@@ -610,10 +611,10 @@ function textoEnvio(f, alEstudio) {
   return {asunto: `Duplicado ${f.tipo_nombre} N° ${f.numero} - ${f.cliente}`,
     cuerpo: `Duplicado de la ${datos}.\n\nEmitió: ${f.cliente} (CUIT ${fmtCuit(f.cuit)})\nReceptor: ${f.receptor}${doc}\nCAE: ${f.cae}\n\nTe adjunto el PDF.`};
 }
-async function enviar(alEstudio, canal) {
+async function enviar(alEstudio, canal, sede = 'pujato') {
   const f = ultimaFactura;
   let destino;
-  if (alEstudio) destino = canal === 'mail' ? ESTUDIO.mail : ESTUDIO.whatsapp;
+  if (alEstudio) destino = canal === 'mail' ? ESTUDIO.mail : ESTUDIO.whatsapp[sede];
   else if (canal === 'mail') {
     destino = $('#envMail').value.trim();
     if (!mailValido(destino)) { $('#envMail').focus(); return toast(destino ? 'Revisá el mail del cliente' : 'El cliente no tiene mail cargado: escribilo acá o cargalo en "Cambiar datos"'); }
@@ -636,7 +637,8 @@ async function enviar(alEstudio, canal) {
 $('#btnMailCli').onclick = () => enviar(false, 'mail');
 $('#btnWaCli').onclick = () => enviar(false, 'whatsapp');
 $('#btnMailEst').onclick = () => enviar(true, 'mail');
-$('#btnWaEst').onclick = () => enviar(true, 'whatsapp');
+$('#btnWaEst').onclick = () => enviar(true, 'whatsapp', 'pujato');
+$('#btnWaEstRos').onclick = () => enviar(true, 'whatsapp', 'rosario');
 $('#btnVerPdf').onclick = async () => {
   try { const file = await pdfBlob(ultimaFactura); const url = URL.createObjectURL(file); const a = document.createElement('a'); a.href = url; a.download = file.name; a.target = '_blank'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
   catch (err) { toast(err.message); }
