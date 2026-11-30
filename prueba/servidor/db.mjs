@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS arca_config (
   entorno text PRIMARY KEY, cuit text NOT NULL, clave_cifrada text NOT NULL, csr text NOT NULL,
   certificado text, cert_vence timestamptz, actualizado timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS ajustes (clave text PRIMARY KEY, valor text NOT NULL);
 CREATE TABLE IF NOT EXISTS ticket_arca (entorno text PRIMARY KEY, token text NOT NULL, sign text NOT NULL, vence timestamptz NOT NULL);
 CREATE TABLE IF NOT EXISTS intentos_acceso (ip text PRIMARY KEY, n int NOT NULL DEFAULT 0, hasta timestamptz);
 `;

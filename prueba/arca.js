@@ -20,6 +20,7 @@ async function api(path, body) {
   return j;
 }
 
+const NOMBRES_CORTOS = {simulado: 'modo simulado', homologacion: 'homologación', produccion: 'producción'};
 const NOMBRES = {homologacion: 'Homologación (pruebas)', produccion: 'Producción (facturas reales)'};
 const ACTIVO = {simulado: 'El servidor está en modo simulado: todavía no usa ARCA', homologacion: 'Facturá Fácil usa ARCA en homologación', produccion: 'Facturá Fácil usa ARCA en producción'};
 
@@ -67,13 +68,24 @@ async function cargar() {
   try {
     const r = await api('/arca');
     $('#activo').textContent = ACTIVO[r.activo] || '';
-    $('#cuerpo').innerHTML = ['homologacion', 'produccion'].map(e => bloque(e, r.entornos[e])).join('')
-      + `<p class="hint" style="margin-top:18px">Para cambiar con qué ARCA trabaja Facturá Fácil (simulado, homologación o producción) se cambia la variable <b>ARCA_ENTORNO</b> en Netlify.</p>`;
+    const op = (e, txt, sub) => `<button type="button" class="${r.activo === e ? 'on' : ''}" data-activo="${e}"${e !== 'simulado' && !r.entornos[e]?.certificado ? ' disabled title="Primero cargá el certificado"' : ''}>${txt}<small>${sub}</small></button>`;
+    $('#cuerpo').innerHTML = `<section class="panel ent"><h2>Con qué trabaja Facturá Fácil</h2>
+        <p class="hint">Cambia al instante para todo el estudio. Las facturas de cada modo se guardan por separado.</p>
+        <div class="seg activo">${op('simulado', 'Simulado', 'sin ARCA, CAE inventado')}${op('homologacion', 'Homologación', 'ARCA de prueba, sin validez')}${op('produccion', 'Producción', 'facturas reales')}</div></section>`
+      + ['homologacion', 'produccion'].map(e => bloque(e, r.entornos[e])).join('');
   } catch (e) { $('#cuerpo').innerHTML = `<p class="salida mal">${esc(e.message)}</p>`; }
 }
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.activo) {
+    const ent = b.dataset.activo;
+    if (b.classList.contains('on')) return;
+    if (ent === 'produccion' && !confirm('Desde ahora las facturas que se emitan van a ser REALES, con validez fiscal. ¿Seguimos?')) return;
+    try { await api('/arca/activo', {entorno: ent}); toast('Listo: Facturá Fácil trabaja en ' + NOMBRES_CORTOS[ent]); cargar(); }
+    catch (err) { toast(err.message); }
+    return;
+  }
   const s = b.closest('[data-ent]'), ent = s && s.dataset.ent;
   if (!ent) return;
   try {

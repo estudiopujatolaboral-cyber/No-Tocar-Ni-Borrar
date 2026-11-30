@@ -20,10 +20,28 @@ const URLS = {
 if (process.env.ARCA_URLS_PRUEBA) Object.assign(URLS.homologacion, JSON.parse(process.env.ARCA_URLS_PRUEBA)); // solo para pruebas en una PC
 
 // 'simulado' (sin ARCA, CAE inventado), 'homologacion' (pruebas de ARCA) o 'produccion'
+// Se elige en la página "Conexión con ARCA" (queda guardado en la base). Si nunca se eligió, vale ARCA_ENTORNO de Netlify.
+const ENTORNOS = ['simulado', 'homologacion', 'produccion'];
+let elegido = null, leido = 0;
 export const entorno = () => {
-  const e = (process.env.ARCA_ENTORNO || 'simulado').toLowerCase();
-  return URLS[e] ? e : 'simulado';
+  const e = (elegido || process.env.ARCA_ENTORNO || 'simulado').toLowerCase();
+  return ENTORNOS.includes(e) ? e : 'simulado';
 };
+// Se llama al empezar cada pedido: relee la elección guardada (como mucho cada 15 segundos)
+export async function cargarEntorno() {
+  if (Date.now() - leido < 15000) return;
+  const r = await uno("SELECT valor FROM ajustes WHERE clave = 'entorno'");
+  elegido = r ? r.valor : null; leido = Date.now();
+}
+export async function elegirEntorno(e) {
+  if (!ENTORNOS.includes(e)) throw new ArcaError('Entorno inválido');
+  if (e !== 'simulado') {
+    const cfg = await configuracion(e);
+    if (!cfg?.certificado) throw new ArcaError(`Primero cargá el certificado de ${e === 'produccion' ? 'producción' : 'homologación'}`);
+  }
+  await q(`INSERT INTO ajustes (clave, valor) VALUES ('entorno', $1) ON CONFLICT (clave) DO UPDATE SET valor = $1`, [e]);
+  elegido = e; leido = Date.now();
+}
 
 /* ---------- Clave privada cifrada en la base ---------- */
 const llaveCifrado = () => {

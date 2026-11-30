@@ -21,6 +21,10 @@
   .salida { white-space: pre-wrap; font: .85rem/1.5 Consolas, monospace; background: #f3f2ea; border-radius: 4px; padding: 12px; margin-top: 12px; }
   .salida.bien { background: #e3f1e6; } .salida.mal { background: #f7e4e1; }
   ol { margin: 8px 0 0 20px; } ol li { margin: 4px 0; }
+  .seg.activo { display: flex; margin-top: 14px; }
+  .seg.activo button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .seg.activo button small { font-weight: 400; font-size: .75rem; opacity: .85; }
+  .seg.activo button:disabled { opacity: .4; cursor: not-allowed; }
   @media (max-width: 640px) { .fila-3 { grid-template-columns: 1fr; } }
 </style>
 </head>

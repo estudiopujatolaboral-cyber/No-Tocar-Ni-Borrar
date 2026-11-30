@@ -134,6 +134,7 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
   let m;
   const h = k => headers[k] || headers[k.toLowerCase()] || '';
 
+  await arca.cargarEntorno();
   if (path === '/api/acceso' && metodo === 'POST') {
     return { acceso: await validarAcceso(body.codigo, !!body.recordar, ip || 'sin-ip') };
   }
@@ -221,6 +222,10 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
       r.entornos[e] = cfg ? { cuit: cfg.cuit, csr: cfg.csr, certificado: !!cfg.certificado, cert_vence: cfg.cert_vence } : null;
     }
     return r;
+  }
+  if (path === '/api/arca/activo' && metodo === 'POST') {
+    try { await arca.elegirEntorno(body.entorno); return { activo: arca.entorno() }; }
+    catch (e) { if (e instanceof arca.ArcaError) throw new ErrorHttp(422, e.message); throw e; }
   }
   if (path === '/api/arca/pedido' && metodo === 'POST') {
     const ent = body.entorno, cuit = String(body.cuit || '').replace(/\D/g, '');
