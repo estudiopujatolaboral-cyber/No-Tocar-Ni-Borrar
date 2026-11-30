@@ -1,4 +1,5 @@
 # Configuración para Netlify. En Netlify, "Base directory" = prueba
+# Variables necesarias en Netlify (Keys and secrets): ACCESO_CODIGO, SESSION_SECRET, ARCA_ENTORNO, DATABASE_URL
 [build]
   publish = "."
   command = "echo listo"
