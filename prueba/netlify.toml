@@ -1,0 +1,16 @@
+# Configuración para Netlify. En Netlify, "Base directory" = prueba
+[build]
+  publish = "."
+  command = "echo listo"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  external_node_modules = ["pg", "node-forge", "fast-xml-parser"]
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "same-origin"
