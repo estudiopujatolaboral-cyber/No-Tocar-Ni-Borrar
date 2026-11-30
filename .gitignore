@@ -1,2 +1,5 @@
 # Configuracion local del editor, no se publica
 .claude/
+
+# Conexion con ARCA (PHP): va al hosting con PHP, nunca a GitHub (el repositorio es publico)
+prueba/arca/
