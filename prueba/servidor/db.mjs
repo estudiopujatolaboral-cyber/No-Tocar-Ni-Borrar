@@ -43,6 +43,9 @@ CREATE TABLE IF NOT EXISTS clientes (
   baja_en timestamptz,
   creado timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS nombre_fantasia text NOT NULL DEFAULT '';
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS email text NOT NULL DEFAULT '';
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS celular text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS receptores (
   id serial PRIMARY KEY,
   cuit_cliente text NOT NULL REFERENCES clientes(cuit) ON DELETE CASCADE,

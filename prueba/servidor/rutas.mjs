@@ -22,7 +22,8 @@ async function clienteDict(c) {
     FROM facturas WHERE cuit_cliente = $1 AND entorno = $2`, [c.cuit, ent, desde, mes + '%']);
   const f12 = r2(+t.f12 + Number(c.ajuste_facturado_12m || 0)), tope = Number(c.tope_anual);
   return {
-    id: c.cuit, cuit: c.cuit, razon_social: c.razon_social, domicilio: c.domicilio, iibb: c.iibb, condicion_iva: c.condicion_iva,
+    id: c.cuit, cuit: c.cuit, razon_social: c.razon_social, nombre_fantasia: c.nombre_fantasia || '', domicilio: c.domicilio, iibb: c.iibb, condicion_iva: c.condicion_iva,
+    email: c.email || '', celular: c.celular || '', // para mandarle el original de sus facturas
     tipos_cbte: tiposDe(c.condicion_iva), letras: tiposDe(c.condicion_iva).map(x => x.letra),
     categoria: c.categoria, tope_anual: tope, punto_venta: c.punto_venta, concepto: c.concepto,
     inicio_actividades: c.inicio_actividades || null, activo: c.activo, baja_en: c.baja_en,
@@ -30,6 +31,13 @@ async function clienteDict(c) {
     facturado_12m: f12, pct_tope: c.condicion_iva === MONOTRIBUTO && tope ? Math.round(f12 / tope * 1000) / 10 : null,
     facturas_emitidas: +t.total, entorno: ent,
   };
+}
+
+// Período facturado (servicios): el mes de la factura, igual que lo que se informa a ARCA
+function fechasServicio(concepto, fecha) {
+  if (concepto !== 2 && concepto !== 3) return { fch_serv_desde: null, fch_serv_hasta: null, fch_vto_pago: null };
+  const [a, m] = fecha.split('-'), ultimo = new Date(Date.UTC(+a, +m, 0)).getUTCDate();
+  return { fch_serv_desde: `${a}-${m}-01`, fch_serv_hasta: `${a}-${m}-${String(ultimo).padStart(2, '0')}`, fch_vto_pago: fecha };
 }
 
 function facturaDict(f, c) {
@@ -40,6 +48,7 @@ function facturaDict(f, c) {
     cliente_id: c.cuit, cliente: c.razon_social, cuit: c.cuit, emisor_condicion: c.condicion_iva,
     receptor: f.receptor_nombre, receptor_domicilio: f.receptor_domicilio, doc_tipo: f.doc_tipo, doc_nro: f.doc_nro,
     condicion_iva_receptor: CONDICIONES_IVA_RECEPTOR[f.condicion_iva_receptor_id] || '',
+    ...fechasServicio(f.concepto, f.fecha),
     detalle: f.detalle, importe_neto: num(f.importe_neto), importe_iva: num(f.importe_iva), alicuota: alic,
     importe_total: num(f.importe_total), condicion_venta: f.condicion_venta,
     estado: f.estado, cae: f.cae, cae_vto: f.cae_vto, observaciones: f.observaciones, entorno: f.entorno,
@@ -112,7 +121,8 @@ async function emitir(c, body) {
       [fila.id, r.cae, r.cae_vto, r.observaciones || '']);
     if (body.guardar_receptor !== false && f.doc_tipo !== 99) {
       await q(`INSERT INTO receptores (cuit_cliente, doc_tipo, doc_nro, nombre, domicilio, condicion_iva_receptor_id) VALUES ($1,$2,$3,$4,$5,$6)
-               ON CONFLICT (cuit_cliente, doc_tipo, doc_nro) DO UPDATE SET nombre = $4, condicion_iva_receptor_id = $6`,
+               ON CONFLICT (cuit_cliente, doc_tipo, doc_nro) DO UPDATE SET nombre = $4, condicion_iva_receptor_id = $6,
+                 domicilio = CASE WHEN $5 <> '' THEN $5 ELSE receptores.domicilio END`,
         [c.cuit, f.doc_tipo, f.doc_nro, f.receptor_nombre, f.receptor_domicilio, f.condicion_iva_receptor_id]);
     }
     return facturaDict(await uno('SELECT * FROM facturas WHERE id = $1', [fila.id]), c);
@@ -158,11 +168,13 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
     }
     const password = String(body.password || '');
     if (password.length < 6) throw new ErrorHttp(422, 'La contraseña tiene que tener al menos 6 caracteres');
-    const c = { cuit, domicilio: '', iibb: '', categoria: '', tope_anual: 0, concepto: 2, inicio_actividades: null };
+    const c = { cuit, domicilio: '', iibb: '', nombre_fantasia: '', email: '', celular: '', categoria: '', tope_anual: 0, concepto: 2, inicio_actividades: null };
     aplicarDatos(c, body, true);
-    const nuevo = await uno(`INSERT INTO clientes (cuit, razon_social, domicilio, iibb, condicion_iva, categoria, tope_anual, punto_venta, concepto, inicio_actividades, password_hash)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
-      [cuit, c.razon_social, c.domicilio, c.iibb, c.condicion_iva, c.categoria, c.tope_anual, c.punto_venta, c.concepto, c.inicio_actividades, hashClave(password)]);
+    const nuevo = await uno(`INSERT INTO clientes (cuit, razon_social, domicilio, iibb, condicion_iva, categoria, tope_anual, punto_venta, concepto, inicio_actividades, password_hash,
+        nombre_fantasia, email, celular)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
+      [cuit, c.razon_social, c.domicilio, c.iibb, c.condicion_iva, c.categoria, c.tope_anual, c.punto_venta, c.concepto, c.inicio_actividades, hashClave(password),
+        c.nombre_fantasia, c.email, c.celular]);
     return { ...abrirSesion(nuevo), cliente: await clienteDict(nuevo) };
   }
   if (path === '/api/clientes/acceso' && metodo === 'POST') return clienteDict(await credenciales());
@@ -173,9 +185,10 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
     aplicarDatos(c, body, false);
     const act = await uno(`UPDATE clientes SET razon_social = $2, domicilio = $3, iibb = $4, condicion_iva = $5, categoria = $6, tope_anual = $7,
         punto_venta = $8, concepto = $9, inicio_actividades = $10,
-        password_hash = COALESCE($11, password_hash), pw_version = pw_version + $12 WHERE cuit = $1 RETURNING *`,
+        password_hash = COALESCE($11, password_hash), pw_version = pw_version + $12,
+        nombre_fantasia = $13, email = $14, celular = $15 WHERE cuit = $1 RETURNING *`,
       [c.cuit, c.razon_social, c.domicilio, c.iibb, c.condicion_iva, c.categoria, c.tope_anual, c.punto_venta, c.concepto, c.inicio_actividades,
-        nueva ? hashClave(nueva) : null, nueva ? 1 : 0]);
+        nueva ? hashClave(nueva) : null, nueva ? 1 : 0, c.nombre_fantasia, c.email, c.celular]);
     return clienteDict(act);
   }
   if ((m = path.match(/^\/api\/clientes\/(\d+)\/baja$/)) && metodo === 'POST') {

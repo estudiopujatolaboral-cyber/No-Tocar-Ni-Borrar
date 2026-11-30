@@ -87,7 +87,14 @@ export function aplicarDatos(c, d, alta) {
     c.punto_venta = pv;
   }
   if (d.domicilio !== undefined) c.domicilio = String(d.domicilio || '').trim().slice(0, 200);
-  if (d.iibb !== undefined) c.iibb = String(d.iibb || '').trim().slice(0, 30);
+  if (d.iibb !== undefined) c.iibb = String(d.iibb || '').trim().slice(0, 30); // N° de Ingresos Brutos o "Exento"
+  if (d.nombre_fantasia !== undefined) c.nombre_fantasia = String(d.nombre_fantasia || '').trim().slice(0, 60); // va arriba en la factura
+  if (d.email !== undefined) { // mail y celular del cliente: ahí se le manda el original de cada factura
+    const email = String(d.email || '').trim().slice(0, 120);
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new ErrorHttp(422, 'El mail del cliente no es válido');
+    c.email = email;
+  }
+  if (d.celular !== undefined) c.celular = String(d.celular || '').replace(/[^\d+ ()-]/g, '').trim().slice(0, 30);
   if (d.concepto !== undefined) c.concepto = [1, 2, 3].includes(+d.concepto) ? +d.concepto : 2;
   if (d.inicio_actividades !== undefined) c.inicio_actividades = /^\d{4}-\d{2}-\d{2}$/.test(d.inicio_actividades || '') ? d.inicio_actividades : null;
   if (d.categoria !== undefined) c.categoria = String(d.categoria || '').trim().toUpperCase().slice(0, 2);
@@ -143,7 +150,7 @@ export function prepararFactura(c, d) {
 
   return {
     cuit: c.cuit, tipo_cbte: tipo, punto_venta: c.punto_venta, fecha, concepto: c.concepto,
-    doc_tipo: docTipo, doc_nro: docNro, receptor_nombre: nombre || 'Consumidor Final', receptor_domicilio: String(d.receptor_domicilio || '').slice(0, 200),
+    doc_tipo: docTipo, doc_nro: docNro, receptor_nombre: nombre || 'Consumidor Final', receptor_domicilio: String(d.receptor_domicilio || '').trim().slice(0, 120),
     condicion_iva_receptor_id: cond, detalle, ...imp, condicion_venta: condVenta,
   };
 }
