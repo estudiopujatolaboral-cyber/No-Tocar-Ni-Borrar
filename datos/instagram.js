@@ -1,8 +1,16 @@
 window.DATOS = window.DATOS || {};
 window.DATOS["instagram"] = {
   "cuenta": "estudioquacquarini",
-  "actualizado": "2026-11-27T21:43:40Z",
+  "actualizado": "2026-12-01T03:20:07Z",
   "publicaciones": [
+    {
+      "id": "17959988595313884",
+      "fecha": "11/30/2026 13:00:02",
+      "tipo": "CAROUSEL_ALBUM",
+      "texto": "✍️ Cómo liquidar el sueldo de noviembre en Comercio\nRecordamos los puntos clave para liquidar noviembre de los empleados de comercio (CCT\n130/75), según el acuerdo FAECyS – CAC – CAME – UDECA del 27/10/2026, ya homologado:\n▪ Aumento: segundo tramo del 1,9% (no acumulativo), calculado sobre el básico de septiembre\n2026 más los $120.000 no remunerativos. Básicos de noviembre: Maestranza A $1.233.448 ·\nAdministrativo A $1.246.664 · Cajero A $1.251.069 · Vendedor A $1.251.069.\n▪ Bono: con el sueldo de noviembre se paga la segunda y última cuota de $25.000. Es no\nremunerativa (art. 6, Ley 24.241), proporcional en jornada parcial, reducida o discontinua y ante\nausencias injustificadas, el acta no prevé aportes ni contribuciones sobre ella y no suma para\nantigüedad ni presentismo.\n▪ Suma fija de $120.000: sigue vigente como no remunerativa, con aportes y contribuciones a\nOSECAC, aportes de los arts. 100 y 101 del CCT (2% sindicato y 0,5% FAECyS) y contribución\nINACAP.\n▪ Lo remunerativo (básico, antigüedad y presentismo) lleva los aportes y contribuciones de\nsiempre. Antigüedad y presentismo se calculan sobre básico + $120.000, sin el bono.\n▪ Desde diciembre la suma fija empieza a incorporarse al básico ($20.000 por mes hasta mayo\n2027).\nNormativa: Acta acuerdo CCT 130/75 del 27/10/2026 · Disposición DNRyRT 1424/2026\n(03/11/2026) · acuerdos del 26/03/2026 y 22/07/2026.\n¿Tenés empleados de comercio? Escribinos por mensaje directo y te ayudamos con la\nliquidación.",
+      "link": "https://www.instagram.com/p/DgXdmlpES9X/",
+      "imagen": "img/instagram/17959988595313884.jpg"
+    },
     {
       "id": "18119883749013304",
       "fecha": "11/27/2026 13:07:25",
@@ -42,14 +50,6 @@ window.DATOS["instagram"] = {
       "texto": "Ya tenemos web. Reunimos en un solo lugar los vencimientos, los indicadores económicos, las categorías y tablas, las novedades y lo que hacemos en cada área del estudio.\n\nEntrá desde el link de la bio y guardala para tenerla a mano. Si tenés una consulta sobre tu situación, escribinos.\n\n@estudioquacquarini\n\nRosario SantaFe ARCA",
       "link": "https://www.instagram.com/p/DgIl0L_lNoX/",
       "imagen": "img/instagram/18081956480755178.jpg"
-    },
-    {
-      "id": "18171167824421266",
-      "fecha": "11/24/2026 14:03:30",
-      "tipo": "CAROUSEL_ALBUM",
-      "texto": "🏖️ Vacaciones: mitos y realidades tras la reforma laboral\n\nSe viene la temporada de vacaciones y conviene repasar qué cambió con la Ley de Modernización Laboral (Ley 27.802) y qué sigue igual:\n\n▪️ Aviso previo: la fecha de inicio se notifica por escrito con al menos 30 días de anticipación (antes eran 45). El convenio colectivo de cada actividad puede fijar un sistema diferente.\n▪️ Fraccionamiento: empleador y trabajador pueden acordar dividir las vacaciones, en tramos de 7 días o más.\n▪️ Período: se otorgan entre el 1° de octubre y el 30 de abril; fuera de ese período, solo de mutuo acuerdo. Si se dan por turnos, cada trabajador debe gozarlas en verano al menos una vez cada tres años.\n▪️ Enfermedad: si se informa a tiempo y el empleador puede controlarla, los días no gozados se reprograman.\n▪️ Sin cambios: 14, 21, 28 o 35 días corridos según la antigüedad, y el pago al inicio del descanso.\n\nNormativa: Ley 27.802, art. 41 (nuevo art. 154 de la Ley de Contrato de Trabajo) · Arts. 150 y 155 LCT.\n\n¿Estás organizando las vacaciones de tu equipo? Escribinos por mensaje directo.",
-      "link": "https://www.instagram.com/p/DgIH9kVioS2/",
-      "imagen": "img/instagram/18171167824421266.jpg"
     }
   ]
 };
