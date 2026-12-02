@@ -1,8 +1,32 @@
 window.DATOS = window.DATOS || {};
 window.DATOS["instagram"] = {
   "cuenta": "estudioquacquarini",
-  "actualizado": "2026-12-01T03:20:07Z",
+  "actualizado": "2026-12-02T11:25:35Z",
   "publicaciones": [
+    {
+      "id": "17916111234482587",
+      "fecha": "12/01/2026 13:08:40",
+      "tipo": "CAROUSEL_ALBUM",
+      "texto": "📅 Vencimientos de diciembre 2026\n\nRecordamos las fechas clave del mes, por terminación de CUIT:\n\n▪️ F.931 (sueldos de noviembre) y autónomos: CUIT 0-3 el 9/12, 4-6 el 10/12 y 7-9 el 11/12. Casas particulares (F.102/RT): jueves 10/12.\n▪️ Ganancias y Bienes Personales, 3.er anticipo (personas humanas): CUIT 0-3 el 14/12, 4-6 el 15/12 y 7-9 el 16/12.\n▪️ Ingresos Brutos, anticipo 11/2026 – Santa Fe (contribuyentes locales) y Convenio Multilateral (SIFERE), mismas fechas: CUIT 0-2 el 15/12, 3-5 el 16/12, 6-7 el 17/12 y 8-9 el 18/12.\n▪️ IVA y Libro IVA Digital (período noviembre): CUIT 0-1 el 18/12, 2-3 el 21/12, 4-5 el 22/12, 6-7 el 23/12 y 8-9 el 24/12.\n▪️ Monotributo, cuota de diciembre: lunes 21/12 para todas las categorías.\n\nFuentes: calendario oficial de vencimientos de ARCA, calendario impositivo 2026 de API Santa Fe y calendario de la Comisión Arbitral del Convenio Multilateral.\n\n¿Querés revisar tus vencimientos o los de tu empresa? Escribinos por mensaje directo. @estudioquacquarini",
+      "link": "https://www.instagram.com/p/DgaDNkRjdkJ/",
+      "imagen": "img/instagram/17916111234482587.jpg"
+    },
+    {
+      "id": "17985325734132886",
+      "fecha": "11/30/2026 15:31:23",
+      "tipo": "VIDEO",
+      "texto": "¿Sabías que en nuestra web podés ver los vencimientos, las categorías de monotributo y los indicadores económicos? 📲 Te mostramos cómo encontrar todo en 4 pasos.\n\n👉 estudioquacquarini.com.ar",
+      "link": "https://www.instagram.com/reel/DgXu1pvKOA-/",
+      "imagen": "img/instagram/17985325734132886.jpg"
+    },
+    {
+      "id": "17974603631965276",
+      "fecha": "11/30/2026 15:30:02",
+      "tipo": "CAROUSEL_ALBUM",
+      "texto": "⚠️ ARCA rechaza la factura sin la condición frente al IVA del cliente\n\nDesde el martes 1° de diciembre termina la etapa de transición de la RG ARCA 5616/2024. Recordamos:\n\n▪️ Es obligatorio informar la condición frente al IVA del receptor: responsable inscripto, monotributista, exento, no alcanzado o consumidor final. Sin ese dato, ARCA no otorga el CAE y la factura no se emite.\n▪️ El rechazo llega sin código de error: dejan de usarse los códigos 10245 (CAE) y 825 (CAEA).\n▪️ En Comprobantes en línea el campo ya es obligatorio: elegí la condición correcta, según la constancia de inscripción del cliente. Si usás un sistema propio o de gestión, confirmá con tu proveedor que envíe el dato.\n▪️ Se informa la condición del cliente, no la de quien emite la factura.\n▪️ Bancos: ya facturan las comisiones y gastos a responsables inscriptos y exentos (las facturas que llegan con el resumen). Desde el 1/12 suman los intereses de préstamos (salvo descubiertos) y las operaciones con monotributistas y consumidores finales, que hasta ahora estaban exceptuadas; también se incorporan tarjetas y transferencias.\n▪️ Además: identificar al consumidor final es obligatorio desde $10.000.000 (por debajo es opcional) y desde el 1/3/2027 los no alcanzados por IVA deben emitir factura electrónica.\n\nNormativa: RG ARCA 5616/2024 · RG ARCA 5866/2026 · RG ARCA 5893/2026.\n\n¿Te rechazaron una factura? Escribinos por mensaje directo.",
+      "link": "https://www.instagram.com/p/DgXuzaAEcND/",
+      "imagen": "img/instagram/17974603631965276.jpg"
+    },
     {
       "id": "17959988595313884",
       "fecha": "11/30/2026 13:00:02",
@@ -26,30 +50,6 @@ window.DATOS["instagram"] = {
       "texto": "✅ 4 pasos antes de diciembre — FAL\n\n1. Caracterización MiPyME: con certificado vigente, la contribución es del 2,5%.\n2. Condición de empleador: declarala en Simplificación Registral antes del F.931.\n3. ID FAL: abrí la cuenta en una entidad habilitada y validá el ID antes del primer pago.\n4. F.931 versión 48: se usa desde el 1° de diciembre de 2026.\n\n¿Tenés empleados y querés dejar todo listo? Escribinos:\nPujato 3464 69-7225 · Rosario 3464 55-3622",
       "link": "https://www.instagram.com/reel/DgNbkkaBxbB/",
       "imagen": "img/instagram/18443343115181749.jpg"
-    },
-    {
-      "id": "18128015647928988",
-      "fecha": "11/26/2026 13:05:59",
-      "tipo": "CAROUSEL_ALBUM",
-      "texto": "✅ FAL: qué revisar antes del 1° de diciembre\n\nEl martes 1° de diciembre empieza a regir el Fondo de Asistencia Laboral. El primer período es diciembre 2026, que se declara y paga con el F.931 que vence en enero de 2027. Para llegar listos, recordamos:\n\n▪️ Declarar tu condición: desde el 1/12, en Simplificación Registral → Datos del Empleador → Fondo de Asistencia Laboral, informá si estás alcanzado por el FAL o excluido (empleadores que presentan el F.931 por Declaración en Línea, incluido Libro de Sueldos Digital).\n▪️ Cuenta e ID FAL: elegí la entidad, abrí la cuenta individual y aceptá en ese mismo servicio el ID FAL que la CNV informó a ARCA. Si fue asignado de oficio, no hace falta aceptarlo.\n▪️ Novedad (RG ARCA 5928/2026, BO de ayer): para que ARCA te considere MiPyME (alícuota del 2,5%), tenés que tener el Certificado MiPyME vigente en cada período devengado y estar caracterizado en el Sistema Registral. Controlalo en \"Consulta/Datos registrales/Caracterizaciones\" y renovalo a tiempo.\n▪️ Cooperativas: pueden tramitar el Certificado MiPyME. Asociaciones, fundaciones, mutuales, consorcios y otras entidades sin fines de lucro tramitan su calificación ante la Secretaría PyME.\n▪️ Lo que no cambia: 2,5% para MiPyMEs y 1% para el resto, sobre la base de las contribuciones al SIPA, con 12 meses de carencia desde la primera contribución.\n\nNormativa: Ley 27.802, art. 60 · Decreto 408/2026 y Decreto 1228/2026 · RG ARCA 5907/2026 y RG ARCA 5928/2026 (BO 25/11/2026).\n\n¿Tenés empleados? Escribinos por mensaje directo y te ayudamos con el alta, la elección de la entidad y el ID FAL.",
-      "link": "https://www.instagram.com/p/DgNK6G3jSxO/",
-      "imagen": "img/instagram/18128015647928988.jpg"
-    },
-    {
-      "id": "17897250816432740",
-      "fecha": "11/25/2026 13:08:24",
-      "tipo": "CAROUSEL_ALBUM",
-      "texto": "📅 ¿Cómo se pagan el 7, el 8 y el 25 de diciembre?\n\nSe acercan los feriados de fin de año y es una de las consultas más frecuentes de los empleadores. Recordamos:\n\n▪️ Martes 8 (Inmaculada Concepción) y viernes 25 (Navidad) son feriados nacionales: rigen las normas del descanso dominical.\n▪️ Si el trabajador no presta servicios en el feriado, el día se paga igual. Si trabaja, cobra la remuneración normal más una cantidad igual: se paga doble.\n▪️ El lunes 7 es día no laborable con fines turísticos: trabajar es optativo para el empleador (salvo bancos, seguros y actividades afines). Si se trabaja, se paga simple; si no, el jornal se abona igual.\n▪️ Jornalizados y por hora: cobran el feriado no trabajado si trabajaron 48 horas o 6 jornadas en los 10 días hábiles anteriores, o la víspera hábil y siguen en alguno de los 5 días hábiles posteriores.\n▪️ El 24 y el 31 de diciembre no son feriados ni días no laborables nacionales. Revisá también tu convenio colectivo.\n\nNormativa: Ley de Contrato de Trabajo, arts. 165 a 169 · Ley 27.399 · Resolución JGM 164/2025 (BO 26/12/2025).\n\n¿Dudas con la liquidación de diciembre? Escribinos por mensaje directo.",
-      "link": "https://www.instagram.com/p/DgKmaYhjRDw/",
-      "imagen": "img/instagram/17897250816432740.jpg"
-    },
-    {
-      "id": "18081956480755178",
-      "fecha": "11/24/2026 18:23:40",
-      "tipo": "CAROUSEL_ALBUM",
-      "texto": "Ya tenemos web. Reunimos en un solo lugar los vencimientos, los indicadores económicos, las categorías y tablas, las novedades y lo que hacemos en cada área del estudio.\n\nEntrá desde el link de la bio y guardala para tenerla a mano. Si tenés una consulta sobre tu situación, escribinos.\n\n@estudioquacquarini\n\nRosario SantaFe ARCA",
-      "link": "https://www.instagram.com/p/DgIl0L_lNoX/",
-      "imagen": "img/instagram/18081956480755178.jpg"
     }
   ]
 };
