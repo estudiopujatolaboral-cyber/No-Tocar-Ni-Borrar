@@ -1,8 +1,24 @@
 window.DATOS = window.DATOS || {};
 window.DATOS["instagram"] = {
   "cuenta": "estudioquacquarini",
-  "actualizado": "2026-12-02T11:25:35Z",
+  "actualizado": "2026-12-03T15:23:52Z",
   "publicaciones": [
+    {
+      "id": "18117826685231595",
+      "fecha": "12/02/2026 15:31:10",
+      "tipo": "VIDEO",
+      "texto": "📅 ¿Cómo se pagan el 7, el 8 y el 25 de diciembre?\n\n• Martes 8 y viernes 25: feriados nacionales. Si no se trabaja, se pagan igual; si se trabaja, se pagan doble.\n• Lunes 7: día no laborable. Trabajar es optativo para el empleador (salvo bancos, seguros y afines). Si se trabaja, se paga simple; si no, el jornal se abona igual.\n• Jornalizados y por hora: cobran el feriado no trabajado si trabajaron 48 horas o 6 jornadas en los 10 días hábiles anteriores, o la víspera hábil y siguen en alguno de los 5 días hábiles posteriores.\n• 24 y 31: no son feriados ni días no laborables nacionales. Revisá también tu convenio colectivo.\n\nGuardalo para la liquidación de diciembre 📌 ¿Dudas? Escribinos:\nPujato 3464 69-7225 · Rosario 3464 55-3622",
+      "link": "https://www.instagram.com/reel/Dgc4aAQPvYo/",
+      "imagen": "img/instagram/18117826685231595.jpg"
+    },
+    {
+      "id": "17884585731651771",
+      "fecha": "12/02/2026 13:00:03",
+      "tipo": "CAROUSEL_ALBUM",
+      "texto": "⚠️ Ley Tributaria 2027: qué propone Santa Fe\n\nEl Gobierno provincial presentó el proyecto de Ley Tributaria 2027. Aclaramos: es un PROYECTO, todavía no es ley ni está vigente. Debe aprobarlo la Legislatura y puede cambiar en el debate. Lo más relevante:\n\n▪️ Comercio: hoy los comercios y alojamientos que facturaron menos de $180 millones en 2025 tributan el 2,5% de Ingresos Brutos. El proyecto eleva ese tope a $400 millones anuales. Las alícuotas del comercio, la industria y el agro no aumentan.\n▪️ Logística: la alícuota bajaría del 4,5% al 2%, aplicado sobre la parte de los ingresos que equivale al porcentaje del personal ocupado en Santa Fe. Ejemplo: con el 80% del personal en la provincia, el 80% de los ingresos tributaría al 2% y el 20% al 4,5%.\n▪️ Créditos contra Ingresos Brutos: sueldos de nuevos empleados (tope un RIPTE), hasta el 50% de las inversiones de MiPyMEs, hasta el 30% de la factura de luz, el 100% del Inmobiliario para comercio, servicios y alojamiento, y la Patente (70% para transporte de cargas).\n▪️ Sellos: alquileres comerciales exentos cuando el inquilino es MiPyME.\n▪️ Régimen Simplificado: una cuota de devolución para quien pague las 12 en término por débito automático, y escalas ajustadas por IPC.\n▪️ Inmobiliario: aumento inicial del 12%, con descuentos del 35% por pago anual y del 15% por débito automático.\n\nTe vamos a avisar cuando la ley se sancione y se publique.\n\nFuente: proyecto de Ley Tributaria 2027 de la Provincia de Santa Fe (presentado el 25/11/2026). Régimen vigente: Ley 14.426 y RG API 11/2026.\n\n¿Consultas? Escribinos por mensaje directo.",
+      "link": "https://www.instagram.com/p/DgcnPsJEcvf/",
+      "imagen": "img/instagram/17884585731651771.jpg"
+    },
     {
       "id": "17916111234482587",
       "fecha": "12/01/2026 13:08:40",
@@ -34,22 +50,6 @@ window.DATOS["instagram"] = {
       "texto": "✍️ Cómo liquidar el sueldo de noviembre en Comercio\nRecordamos los puntos clave para liquidar noviembre de los empleados de comercio (CCT\n130/75), según el acuerdo FAECyS – CAC – CAME – UDECA del 27/10/2026, ya homologado:\n▪ Aumento: segundo tramo del 1,9% (no acumulativo), calculado sobre el básico de septiembre\n2026 más los $120.000 no remunerativos. Básicos de noviembre: Maestranza A $1.233.448 ·\nAdministrativo A $1.246.664 · Cajero A $1.251.069 · Vendedor A $1.251.069.\n▪ Bono: con el sueldo de noviembre se paga la segunda y última cuota de $25.000. Es no\nremunerativa (art. 6, Ley 24.241), proporcional en jornada parcial, reducida o discontinua y ante\nausencias injustificadas, el acta no prevé aportes ni contribuciones sobre ella y no suma para\nantigüedad ni presentismo.\n▪ Suma fija de $120.000: sigue vigente como no remunerativa, con aportes y contribuciones a\nOSECAC, aportes de los arts. 100 y 101 del CCT (2% sindicato y 0,5% FAECyS) y contribución\nINACAP.\n▪ Lo remunerativo (básico, antigüedad y presentismo) lleva los aportes y contribuciones de\nsiempre. Antigüedad y presentismo se calculan sobre básico + $120.000, sin el bono.\n▪ Desde diciembre la suma fija empieza a incorporarse al básico ($20.000 por mes hasta mayo\n2027).\nNormativa: Acta acuerdo CCT 130/75 del 27/10/2026 · Disposición DNRyRT 1424/2026\n(03/11/2026) · acuerdos del 26/03/2026 y 22/07/2026.\n¿Tenés empleados de comercio? Escribinos por mensaje directo y te ayudamos con la\nliquidación.",
       "link": "https://www.instagram.com/p/DgXdmlpES9X/",
       "imagen": "img/instagram/17959988595313884.jpg"
-    },
-    {
-      "id": "18119883749013304",
-      "fecha": "11/27/2026 13:07:25",
-      "tipo": "CAROUSEL_ALBUM",
-      "texto": "🌾 SISA: el 1° de diciembre abre la presentación de la IP2\n\nRecordamos a los productores de granos que el martes 1° de diciembre empieza el plazo para presentar la Información Productiva 2 (IP2) en el SISA de ARCA:\n\n▪️ Plazo: del 1° de diciembre de 2026 al 28 de febrero de 2027, ambos inclusive.\n▪️ Qué se informa: la superficie agrícola destinada a los cultivos del Anexo IP2 – Superficie II, y la de los cultivos del Anexo IP1 – Superficie I cuando su ciclo productivo es extemporáneo al habitual.\n▪️ Con el ingreso confirmado se emite la constancia; si hay errores o inconsistencias, el sistema rechaza la presentación automáticamente.\n▪️ Reintegro sistémico de retenciones: se acredita solo si cada venta tiene su LPG vinculada a la Certificación Primaria de Depósito, Retiro y/o Transferencia, el saldo de la DDJJ del mes de la retención está cancelado, no hay deudas líquidas y exigibles (impositivas, previsionales o aduaneras) y la CBU informada es de una caja de ahorros o cuenta corriente.\n\nNormativa: RG ARCA 4310, arts. 37, 62 y 64 (texto según RG ARCA 5894/2026, BO 01/09/2026).\n\n¿Sos productor? Escribinos por mensaje directo y te ayudamos con la presentación.",
-      "link": "https://www.instagram.com/p/DgPv2XUDWdT/",
-      "imagen": "img/instagram/18119883749013304.jpg"
-    },
-    {
-      "id": "18443343115181749",
-      "fecha": "11/26/2026 15:30:33",
-      "tipo": "VIDEO",
-      "texto": "✅ 4 pasos antes de diciembre — FAL\n\n1. Caracterización MiPyME: con certificado vigente, la contribución es del 2,5%.\n2. Condición de empleador: declarala en Simplificación Registral antes del F.931.\n3. ID FAL: abrí la cuenta en una entidad habilitada y validá el ID antes del primer pago.\n4. F.931 versión 48: se usa desde el 1° de diciembre de 2026.\n\n¿Tenés empleados y querés dejar todo listo? Escribinos:\nPujato 3464 69-7225 · Rosario 3464 55-3622",
-      "link": "https://www.instagram.com/reel/DgNbkkaBxbB/",
-      "imagen": "img/instagram/18443343115181749.jpg"
     }
   ]
 };
