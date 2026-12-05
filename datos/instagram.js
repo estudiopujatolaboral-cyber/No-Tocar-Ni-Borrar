@@ -1,8 +1,16 @@
 window.DATOS = window.DATOS || {};
 window.DATOS["instagram"] = {
   "cuenta": "estudioquacquarini",
-  "actualizado": "2026-12-03T15:23:52Z",
+  "actualizado": "2026-12-05T20:59:51Z",
   "publicaciones": [
+    {
+      "id": "17920861953264994",
+      "fecha": "12/04/2026 13:05:02",
+      "tipo": "CAROUSEL_ALBUM",
+      "texto": "🌾 Paritaria de la rama cerealera: nuevo acuerdo salarial\n\n⚠️ Ojo: este aumento es solo para el personal de la actividad cerealera (acopio de granos, anexo del CCT 130/75). No alcanza al resto de los empleados de Comercio, que siguen con el acuerdo general.\n\n📝 FAECyS firmó el 26/11/2026 con CONINAGRO, la Federación de Acopiadores y el Centro de Exportadores de Cereales un nuevo acuerdo salarial para la rama cerealera.\n\n▪️ 📈 Aumento remunerativo de 3,5% en noviembre 2026, diciembre 2026 y enero 2027, acumulativo (10,87% en total).\n\n▪️ 💵 Suma única no remunerativa de $80.000: $40.000 con el sueldo de noviembre y $40.000 con el de diciembre. No lleva aportes ni contribuciones y no se computa para el aguinaldo.\n\n▪️ 🧾 La suma fija de $120.000 se incorpora al básico en 6 cuotas de $20.000, de febrero a julio de 2027.\n\n▪️ 🏭 Las escalas dependen del volumen de acopio de la empresa (hasta 25.000 t, de 25.001 a 75.000 t y más de 75.000 t).\n\n▪️ 📌 Si al momento de pagar todavía no está homologado, se liquida como \"Pago anticipado Revisión noviembre 2026\".\n\n📚 Fuente: acuerdo salarial del 26/11/2026, anexo cerealero al CCT 130/75 (circular de FAECyS). Pendiente de homologación por la Secretaría de Trabajo.\n\n💬 ¿Tenés personal de acopio y querés revisar la liquidación? Escribinos por mensaje directo. @estudioquacquarini",
+      "link": "https://www.instagram.com/p/DghxUz9kbEj/",
+      "imagen": "img/instagram/17920861953264994.jpg"
+    },
     {
       "id": "18117826685231595",
       "fecha": "12/02/2026 15:31:10",
@@ -42,14 +50,6 @@ window.DATOS["instagram"] = {
       "texto": "⚠️ ARCA rechaza la factura sin la condición frente al IVA del cliente\n\nDesde el martes 1° de diciembre termina la etapa de transición de la RG ARCA 5616/2024. Recordamos:\n\n▪️ Es obligatorio informar la condición frente al IVA del receptor: responsable inscripto, monotributista, exento, no alcanzado o consumidor final. Sin ese dato, ARCA no otorga el CAE y la factura no se emite.\n▪️ El rechazo llega sin código de error: dejan de usarse los códigos 10245 (CAE) y 825 (CAEA).\n▪️ En Comprobantes en línea el campo ya es obligatorio: elegí la condición correcta, según la constancia de inscripción del cliente. Si usás un sistema propio o de gestión, confirmá con tu proveedor que envíe el dato.\n▪️ Se informa la condición del cliente, no la de quien emite la factura.\n▪️ Bancos: ya facturan las comisiones y gastos a responsables inscriptos y exentos (las facturas que llegan con el resumen). Desde el 1/12 suman los intereses de préstamos (salvo descubiertos) y las operaciones con monotributistas y consumidores finales, que hasta ahora estaban exceptuadas; también se incorporan tarjetas y transferencias.\n▪️ Además: identificar al consumidor final es obligatorio desde $10.000.000 (por debajo es opcional) y desde el 1/3/2027 los no alcanzados por IVA deben emitir factura electrónica.\n\nNormativa: RG ARCA 5616/2024 · RG ARCA 5866/2026 · RG ARCA 5893/2026.\n\n¿Te rechazaron una factura? Escribinos por mensaje directo.",
       "link": "https://www.instagram.com/p/DgXuzaAEcND/",
       "imagen": "img/instagram/17974603631965276.jpg"
-    },
-    {
-      "id": "17959988595313884",
-      "fecha": "11/30/2026 13:00:02",
-      "tipo": "CAROUSEL_ALBUM",
-      "texto": "✍️ Cómo liquidar el sueldo de noviembre en Comercio\nRecordamos los puntos clave para liquidar noviembre de los empleados de comercio (CCT\n130/75), según el acuerdo FAECyS – CAC – CAME – UDECA del 27/10/2026, ya homologado:\n▪ Aumento: segundo tramo del 1,9% (no acumulativo), calculado sobre el básico de septiembre\n2026 más los $120.000 no remunerativos. Básicos de noviembre: Maestranza A $1.233.448 ·\nAdministrativo A $1.246.664 · Cajero A $1.251.069 · Vendedor A $1.251.069.\n▪ Bono: con el sueldo de noviembre se paga la segunda y última cuota de $25.000. Es no\nremunerativa (art. 6, Ley 24.241), proporcional en jornada parcial, reducida o discontinua y ante\nausencias injustificadas, el acta no prevé aportes ni contribuciones sobre ella y no suma para\nantigüedad ni presentismo.\n▪ Suma fija de $120.000: sigue vigente como no remunerativa, con aportes y contribuciones a\nOSECAC, aportes de los arts. 100 y 101 del CCT (2% sindicato y 0,5% FAECyS) y contribución\nINACAP.\n▪ Lo remunerativo (básico, antigüedad y presentismo) lleva los aportes y contribuciones de\nsiempre. Antigüedad y presentismo se calculan sobre básico + $120.000, sin el bono.\n▪ Desde diciembre la suma fija empieza a incorporarse al básico ($20.000 por mes hasta mayo\n2027).\nNormativa: Acta acuerdo CCT 130/75 del 27/10/2026 · Disposición DNRyRT 1424/2026\n(03/11/2026) · acuerdos del 26/03/2026 y 22/07/2026.\n¿Tenés empleados de comercio? Escribinos por mensaje directo y te ayudamos con la\nliquidación.",
-      "link": "https://www.instagram.com/p/DgXdmlpES9X/",
-      "imagen": "img/instagram/17959988595313884.jpg"
     }
   ]
 };
