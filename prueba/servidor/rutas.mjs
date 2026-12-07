@@ -77,6 +77,19 @@ function facturaDict(f, c, x = { acred: {}, deb: {}, orig: {} }) {
   return base;
 }
 
+// ¿El estudio está conectado a ARCA? Certificado cargado y vigente, y ARCA responde.
+async function estadoEstudio() {
+  const cfg = await arca.configuracion('produccion');
+  if (!cfg?.certificado) return { conectado: false, motivo: 'falta cargar el certificado del estudio' };
+  const dias = Math.floor((new Date(cfg.cert_vence) - Date.now()) / 864e5);
+  if (dias < 0) return { conectado: false, motivo: 'venció el certificado del estudio' };
+  try {
+    const s = await arca.estadoServidores('produccion');
+    if ([s.app, s.base, s.autenticacion].some(x => x !== 'OK')) return { conectado: false, motivo: 'ARCA está con problemas' };
+  } catch (e) { return { conectado: false, motivo: 'ARCA no responde' }; }
+  return { conectado: true, cert_vence: cfg.cert_vence, dias_cert: dias };
+}
+
 /* ---------- ¿El cliente ya puede facturar en ARCA? ----------
    Al agregar o cambiar un cliente se le pregunta a ARCA el último comprobante de su punto de venta:
    si responde, la delegación al estudio y el punto de venta Web Services están bien. */
@@ -84,19 +97,23 @@ async function chequearArca(c) {
   const ent = arca.entorno();
   if (ent === 'simulado') return null;
   const pv = c.punto_venta, tipo = tiposDe(c.condicion_iva)[0].id;
+  const global = await estadoEstudio();
+  if (!global.conectado) return { ok: false, corto: global.motivo, mensaje: `No se puede facturar: ${global.motivo}. Avisale al administrador.` };
   try {
     await arca.ultimoAutorizado(c.cuit, pv, tipo);
-    return { ok: true, mensaje: 'ARCA confirmó que ya puede facturar' };
+    return { ok: true, corto: 'puede facturar', mensaje: 'ARCA confirmó que ya puede facturar', cert_dias: global.dias_cert };
   } catch (e) {
     const t = e.message || '';
-    let mensaje;
-    if (e instanceof arca.ArcaSinRespuesta) mensaje = 'ARCA no respondió. Probalo más tarde desde "Conexión con ARCA → Probar conexión".';
+    let mensaje, corto;
+    if (e instanceof arca.ArcaSinRespuesta) { corto = 'ARCA no responde'; mensaje = 'ARCA no respondió. Probá de nuevo en un rato.'; }
     else if ((e.codigos || []).includes(11002) || /punto de venta/i.test(t)) {
+      corto = `el punto de venta ${pv} no está habilitado para Web Services`;
       mensaje = `El punto de venta ${pv} no está habilitado para Web Services en ARCA. Revisá que el cliente lo haya creado con un sistema que termine en "Web Services" (paso 2 de la guía) y que el número coincida.`;
     } else if ((e.codigos || []).some(x => x >= 600 && x <= 602) || /relaci|autoriz|representa/i.test(t)) {
+      corto = 'todavía no autorizó al estudio en ARCA';
       mensaje = 'El cliente todavía no autorizó al estudio en ARCA (paso 1 de la guía: Administrador de Relaciones → Facturación Electrónica → Computador Fiscal facturafacil).';
-    } else mensaje = 'ARCA respondió: ' + t;
-    return { ok: false, mensaje };
+    } else { corto = 'ARCA devolvió un error'; mensaje = 'ARCA respondió: ' + t; }
+    return { ok: false, corto, mensaje };
   }
 }
 
@@ -277,17 +294,7 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
     return { produccion: cfg ? { cuit: cfg.cuit, csr: cfg.csr, certificado: !!cfg.certificado, cert_vence: cfg.cert_vence } : null };
   }
   // ¿Está conectado a ARCA? Certificado cargado y vigente, y ARCA responde. Lo muestra la franja de arriba.
-  if (path === '/api/arca/estado' && metodo === 'GET') {
-    const cfg = await arca.configuracion('produccion');
-    if (!cfg?.certificado) return { conectado: false, motivo: 'falta cargar el certificado del estudio' };
-    const dias = Math.floor((new Date(cfg.cert_vence) - Date.now()) / 864e5);
-    if (dias < 0) return { conectado: false, motivo: 'venció el certificado del estudio' };
-    try {
-      const s = await arca.estadoServidores('produccion');
-      if ([s.app, s.base, s.autenticacion].some(x => x !== 'OK')) return { conectado: false, motivo: 'ARCA está con problemas' };
-    } catch (e) { return { conectado: false, motivo: 'ARCA no responde' }; }
-    return { conectado: true, cert_vence: cfg.cert_vence, dias_cert: dias };
-  }
+  if (path === '/api/arca/estado' && metodo === 'GET') return estadoEstudio();
   if (path === '/api/arca/pedido' && metodo === 'POST') {
     const ent = 'produccion', cuit = String(body.cuit || '').replace(/\D/g, '');
     if (!validarCuit(cuit)) throw new ErrorHttp(422, 'CUIT del estudio inválido');
@@ -322,6 +329,7 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
   if (!c.activo) throw new ErrorHttp(401, `${c.razon_social} está dado de baja`);
 
   if (path === '/api/me' && metodo === 'GET') return clienteDict(c);
+  if (path === '/api/me/arca' && metodo === 'GET') return chequearArca(c);
   if (path === '/api/receptores' && metodo === 'GET') {
     return q('SELECT id, doc_tipo, doc_nro, nombre, domicilio, condicion_iva_receptor_id FROM receptores WHERE cuit_cliente = $1 ORDER BY nombre', [c.cuit]);
   }

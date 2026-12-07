@@ -170,6 +170,7 @@ $('#fLogin').addEventListener('submit', async e => {
 async function entrar() {
   me = await api('/me');
   pintarCliente();
+  estadoArca();
   const ruta = location.hash.slice(1);
   if (!ruta || ruta === 'login') go('home'); else render();
 }
@@ -184,6 +185,7 @@ function pintarCliente() {
 
 function salir(aviso = true) {
   token = null; me = null; try { localStorage.removeItem('ff_token'); } catch (e) {}
+  estadoArca(); // en el ingreso la franja queda vacía
   cerrarSheets(); go('login'); if (aviso) toast('Saliste. Ingresá con otro cliente o agregá uno nuevo.');
 }
 $('#btnSalir').onclick = () => salir();
@@ -683,21 +685,27 @@ $('#btnCompartir').onclick = async () => {
 };
 
 /* ---------- Arranque: primero el código del estudio, después el ingreso del cliente ---------- */
-// Franja de arriba: si está conectado a ARCA (certificado vigente y ARCA respondiendo) o qué pasa
+/* Franja de arriba: al entrar con un cliente, si ESE cliente puede facturar en ARCA
+   (certificado del estudio vigente, ARCA respondiendo, el cliente autorizó al estudio y su punto de venta es Web Services).
+   En el ingreso, antes de elegir cliente, no dice nada. */
 async function estadoArca() {
-  const t = $('.topbar-prueba');
-  t.textContent = 'Verificando conexión con ARCA…'; t.className = 'topbar-prueba';
+  const t = $('.topbar-prueba'), av = $('#avisoArca');
+  t.textContent = ''; t.className = 'topbar-prueba'; av.hidden = true;
+  if (!me) return;
+  const quien = me.nombre_fantasia || me.razon_social;
+  t.textContent = 'Verificando conexión con ARCA…';
   try {
-    const r = await api('/arca/estado');
-    t.textContent = r.conectado ? '● Conectado a ARCA' + (r.dias_cert < 30 ? ` · el certificado vence en ${r.dias_cert} días` : '')
-      : '● Sin conexión con ARCA: ' + r.motivo;
-    t.classList.add(r.conectado ? 'real' : 'sin');
+    const r = await api('/me/arca');
+    if (!me || (me.nombre_fantasia || me.razon_social) !== quien) return; // cambió de cliente mientras tanto
+    t.textContent = r.ok ? `● Conectado a ARCA · ${quien} puede facturar` + (r.cert_dias < 30 ? ` · el certificado del estudio vence en ${r.cert_dias} días` : '')
+      : `● ${quien} no puede facturar: ${r.corto}`;
+    t.classList.add(r.ok ? 'real' : 'sin');
+    if (!r.ok) { av.textContent = r.mensaje; av.hidden = false; }
   } catch (e) { t.textContent = '● Sin conexión con el servidor'; t.classList.add('sin'); }
 }
 async function arrancar() {
   if (accesoOk) {
     try { params = params || await api('/parametros'); } catch (e) { if (!accesoOk) return render(); toast(e.message); }
-    estadoArca();
   }
   if (accesoOk && token) { try { await entrar(); return; } catch (e) { /* sesión vencida o cliente dado de baja: se muestra el ingreso */ } }
   render();
