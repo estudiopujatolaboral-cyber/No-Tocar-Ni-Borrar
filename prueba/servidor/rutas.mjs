@@ -166,6 +166,12 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
     if (!c || !claveOk(body.password, c.password_hash)) throw new ErrorHttp(401, 'CUIT o contraseña incorrectos');
     return c;
   };
+  // Cambiar datos y dar de baja: alcanza con el CUIT, porque para llegar acá ya se puso el código del estudio
+  const porCuit = async cuit => {
+    const c = await uno('SELECT * FROM clientes WHERE cuit = $1', [String(cuit || '').replace(/\D/g, '')]);
+    if (!c) throw new ErrorHttp(404, 'No hay ningún cliente cargado con ese CUIT');
+    return c;
+  };
 
   if (path === '/api/auth/login' && metodo === 'POST') {
     const c = await credenciales();
@@ -198,7 +204,7 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
         c.nombre_fantasia, c.email, c.celular]);
     return { ...abrirSesion(nuevo), cliente: await clienteDict(nuevo) };
   }
-  if (path === '/api/clientes/acceso' && metodo === 'POST') return clienteDict(await credenciales());
+  if (path === '/api/clientes/acceso' && metodo === 'POST') return clienteDict(await porCuit(body.usuario));
   // Contraseña olvidada: el personal del estudio (ya entró con el código del estudio) le pone una nueva al cliente
   if ((m = path.match(/^\/api\/clientes\/(\d+)\/restablecer$/)) && metodo === 'POST') {
     const nueva = String(body.nueva_password || '');
@@ -209,7 +215,7 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
     return { nombre: c.razon_social };
   }
   if ((m = path.match(/^\/api\/clientes\/(\d+)$/)) && metodo === 'PATCH') {
-    const c = await credenciales(m[1]);
+    const c = await porCuit(m[1]);
     const nueva = body.nueva_password ? String(body.nueva_password) : '';
     if (nueva && nueva.length < 6) throw new ErrorHttp(422, 'La contraseña nueva tiene que tener al menos 6 caracteres');
     aplicarDatos(c, body, false);
@@ -222,7 +228,7 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
     return clienteDict(act);
   }
   if ((m = path.match(/^\/api\/clientes\/(\d+)\/baja$/)) && metodo === 'POST') {
-    const c = await credenciales(m[1]);
+    const c = await porCuit(m[1]);
     const n = +(await uno('SELECT COUNT(*) AS n FROM facturas WHERE cuit_cliente = $1 AND entorno = $2', [c.cuit, arca.entorno()])).n;
     if (!n) { // sin facturas: se borra (con las de prueba, si las tuviera)
       await q('DELETE FROM facturas WHERE cuit_cliente = $1', [c.cuit]);

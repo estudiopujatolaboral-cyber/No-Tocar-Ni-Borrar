@@ -243,8 +243,13 @@ function pedirAcceso(que) {
   $('#accTit').textContent = que === 'baja' ? 'Dar de baja un cliente' : 'Cambiar datos de un cliente';
   $('#btnAcceso').textContent = que === 'baja' ? 'Continuar' : 'Ver sus datos';
   $('#aCuit').value = $('#lCuit').value; $('#aPw').value = $('#lPw').value; // si ya los escribió en el ingreso
+  // En la versión conectada alcanza con el CUIT: para llegar acá ya se puso el código del estudio
+  const sinClave = !SIMULADOR;
+  $('#aPw').required = !sinClave;
+  [$('#aPw').closest('.pw'), $('label[for=aPw]')].forEach(e => e.style.display = sinClave ? 'none' : '');
+  $('#accTxt').textContent = sinClave ? 'Ingresá el CUIT del cliente.' : 'Ingresá el CUIT y la contraseña del cliente.';
   cerrarSheets(); abrir('acceso');
-  (!$('#aCuit').value ? $('#aCuit') : !$('#aPw').value ? $('#aPw') : $('#btnAcceso')).focus();
+  (!$('#aCuit').value ? $('#aCuit') : !sinClave && !$('#aPw').value ? $('#aPw') : $('#btnAcceso')).focus();
 }
 $('#btnCambiar').onclick = () => pedirAcceso('editar');
 $('#btnBajaCli').onclick = () => pedirAcceso('baja');
@@ -296,17 +301,6 @@ function abrirFormCliente(cli) {
   (cli ? $('#cNombre') : $('#cCuit')).focus();
 }
 $('#btnAgregar').onclick = () => abrirFormCliente(null);
-// Contraseña del cliente olvidada (solo en la versión conectada: el código del estudio ya la protege)
-$('#btnOlvide').onclick = async () => {
-  const cuit = $('#lCuit').value.replace(/\D/g, '');
-  if (cuit.length !== 11) { $('#lCuit').focus(); return toast('Escribí primero el CUIT del cliente'); }
-  const nueva = prompt(`Contraseña nueva para el CUIT ${fmtCuit(cuit)} (mínimo 6 caracteres):`);
-  if (nueva === null) return;
-  try {
-    const r = await api(`/clientes/${cuit}/restablecer`, {method: 'POST', body: JSON.stringify({nueva_password: nueva})});
-    $('#lPw').value = ''; toast(`Listo: ${r.nombre} tiene contraseña nueva. Ya podés ingresar con ella.`); $('#lPw').focus();
-  } catch (err) { toast(err.message); }
-};
 $('#fCli').addEventListener('submit', async e => {
   e.preventDefault();
   if ($('#cPw').value !== $('#cPw2').value) return toast('Las contraseñas no coinciden');
@@ -740,7 +734,6 @@ async function arrancar() {
   if (!SIMULADOR) { // versión real: sin clientes de ejemplo ni "reiniciar"
     $$('.demo, #btnReiniciar').forEach(e => e.style.display = 'none');
     $('#lnkArca').style.display = '';
-    $('#btnOlvide').style.display = '';
     if (accesoOk) {
       try {
         params = params || await api('/parametros');
