@@ -66,7 +66,7 @@ function bloque(ent, d) {
         <div><label>Punto de venta</label><input class="ppv" type="number" min="1" value="1"></div>
         <div><label>Tipo</label><select class="ptipo"><option value="11">Factura C</option><option value="1">Factura A</option><option value="6">Factura B</option></select></div>
       </div>
-      <div class="fila"><button class="btn probar" type="button">Probar conexión</button></div>
+      <div class="fila"><button class="btn probar" type="button">Probar conexión</button><button class="btn sec borrar" type="button">Borrar todo</button></div>
       <div class="salida" hidden></div>
     </div>` : ''}
   </section>`;
@@ -129,6 +129,11 @@ document.addEventListener('click', async e => {
     if (b.classList.contains('guardar')) {
       const r = await api('/arca/certificado', {entorno: ent, certificado: s.querySelector('.cert').value});
       toast(`Certificado guardado: vence el ${r.vence.split('-').reverse().join('/')}`); return cargar();
+    }
+    if (b.classList.contains('borrar')) {
+      s.querySelector('.pcuit').value = ''; s.querySelector('.ppv').value = ''; s.querySelector('.ptipo').value = '11';
+      const out = s.querySelector('.salida'); out.hidden = true; out.textContent = ''; out.className = 'salida';
+      s.querySelector('.pcuit').focus(); return;
     }
     if (b.classList.contains('probar')) {
       const out = s.querySelector('.salida');
