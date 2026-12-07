@@ -234,7 +234,7 @@ const imp = n => Number(n).toFixed(2);
 
 // Pide el CAE. f viene de prepararFactura() con el número ya asignado.
 export async function solicitarCae(f) {
-  const fecha = f.fecha.replace(/-/g, ''), esC = f.tipo_cbte === 11;
+  const fecha = f.fecha.replace(/-/g, ''), esC = [11, 12, 13].includes(f.tipo_cbte); // factura, nota de débito y nota de crédito C: sin IVA
   // El orden de los campos es el del WSDL de ARCA: no cambiarlo
   let det = `<Concepto>${f.concepto}</Concepto><DocTipo>${f.doc_tipo}</DocTipo><DocNro>${f.doc_tipo === 99 ? 0 : f.doc_nro}</DocNro>`
     + `<CbteDesde>${f.numero}</CbteDesde><CbteHasta>${f.numero}</CbteHasta><CbteFch>${fecha}</CbteFch>`
