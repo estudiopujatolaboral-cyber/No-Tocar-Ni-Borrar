@@ -1,12 +1,13 @@
-/* Facturá Fácil — página web del estudio (versión de prueba).
-   Antes de todo pide el código de acceso del estudio (para quien llegue por el link).
+/* Facturá Fácil — facturación electrónica del estudio, conectada a ARCA (servidor en Netlify).
+   Antes de todo pide el código de acceso del estudio, que controla el servidor.
    La usa el personal del estudio: entra con el CUIT y la contraseña de un cliente y hace sus facturas.
-   En el ingreso, junto a "Agregar cliente", están "Cambiar datos" (también la contraseña) y "Dar de baja":
-   piden el CUIT y la contraseña del cliente. La baja borra al cliente si no tiene facturas; si tiene, se
-   conservan y no se le puede facturar más. Para reactivarlo, se entra con su CUIT y contraseña.
+   En el ingreso, junto a "Agregar cliente", están "Cambiar datos" y "Dar de baja" (alcanza con el CUIT).
+   La baja borra al cliente si no tiene facturas; si tiene, se conservan y no se le puede facturar más.
    Cada cliente tiene las facturas que le corresponden según su condición frente al IVA:
-   Responsable Inscripto (o autónomo) → A y B; Monotributista o Exento → C.
-   Las respuestas las da simulador.js (no hay servidor ni conexión con ARCA). */
+   Responsable Inscripto (o autónomo) → A y B; Monotributista o Exento → C. */
+// Solo funciona en su dirección: abierta desde otro lado (el sitio en GitHub, un archivo), lleva a la real
+const DIRECCION = 'https://facturar.estudioquacquarini.com.ar/';
+if (!/^facturar\.estudioquacquarini\.com\.ar$|\.netlify\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)) location.replace(DIRECCION);
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const fmt = n => '$ ' + Number(n || 0).toLocaleString('es-AR', {minimumFractionDigits: 0, maximumFractionDigits: 2});
@@ -35,11 +36,6 @@ let recienEmitida = false;
 let accion = null, acceso = null; // "Cambiar datos" o "Dar de baja": el CUIT y la contraseña del cliente que se está modificando
 try { token = localStorage.getItem('ff_token'); } catch (e) {}
 
-/* Versión de prueba (simulador) o versión conectada a ARCA (servidor en Netlify).
-   La de prueba es la que se abre como archivo o desde el sitio del estudio en GitHub; en facturar.estudioquacquarini.com.ar
-   (o en la dirección de Netlify) se usa el servidor real. */
-const SIMULADOR = location.protocol === 'file:'
-  || (/(^|\.)estudioquacquarini\.com\.ar$|github\.io$/.test(location.hostname) && !location.hostname.startsWith('facturar.'));
 let accesoSrv = null; // permiso que da el servidor al poner el código del estudio
 try { accesoSrv = localStorage.getItem('ff_acceso_srv') || sessionStorage.getItem('ff_acceso_srv'); } catch (e) {}
 
@@ -47,10 +43,10 @@ async function api(path, opts = {}) {
   const pedido = {
     ...opts,
     headers: {'Content-Type': 'application/json', ...(token ? {Authorization: 'Bearer ' + token} : {}),
-      ...(!SIMULADOR && accesoSrv ? {'X-Acceso': accesoSrv} : {}), ...(opts.headers || {})},
+      ...(accesoSrv ? {'X-Acceso': accesoSrv} : {}), ...(opts.headers || {})},
   };
   let r;
-  try { r = SIMULADOR ? await Simulador.fetch('/api' + path, pedido) : await fetch('/api' + path, pedido); }
+  try { r = await fetch('/api' + path, pedido); }
   catch (e) { const err = new Error('No hay conexión con el servidor. Revisá internet y probá de nuevo.'); err.status = 0; throw err; }
   let j = null;
   if (!opts.raw) { try { j = await r.json(); } catch (e) {} }
@@ -131,53 +127,19 @@ function render() {
   }
 }
 
-/* ---------- Acceso del estudio: un código antes de todo ----------
-   La página no guarda el código, solo su huella (PBKDF2-SHA256), así no se lee en el código fuente.
-   En esta versión de prueba lo controla el navegador: frena a quien llegue por el link, pero alguien que sepa
-   programar podría saltearlo. En la versión real lo tiene que controlar el servidor. */
-const ACCESO = {sal: 'ff-quacquarini-acceso-v1', vueltas: 210000, huella: '9a8a5c6ad327f30e221e08d1ec88928d702e08a39666dee7c34cacfa89162cf0'};
-const MAX_INTENTOS = 5, ESPERA_MS = 60000;
-const leerDe = (donde, k) => { try { return window[donde].getItem(k); } catch (e) { return null; } };
-const anotar = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
-let accesoOk = SIMULADOR ? [leerDe('localStorage', 'ff_acceso'), leerDe('sessionStorage', 'ff_acceso')].includes(ACCESO.huella) : !!accesoSrv;
-
-async function huellaDe(codigo) {
-  const enc = new TextEncoder();
-  const clave = await crypto.subtle.importKey('raw', enc.encode(codigo), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({name: 'PBKDF2', salt: enc.encode(ACCESO.sal), iterations: ACCESO.vueltas, hash: 'SHA-256'}, clave, 256);
-  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
+/* ---------- Acceso del estudio: un código antes de todo (lo controla el servidor) ---------- */
+let accesoOk = !!accesoSrv;
 $('#fPuerta').addEventListener('submit', async e => {
   e.preventDefault();
   const msg = t => $('#pMsg').textContent = t;
-  if (!SIMULADOR) { // en la versión real el código lo controla el servidor
-    $('#btnPuerta').disabled = true; msg('');
-    try {
-      const r = await api('/acceso', {method: 'POST', body: JSON.stringify({codigo: $('#pCodigo').value, recordar: $('#pRecordar').checked})});
-      accesoSrv = r.acceso;
-      try { ($('#pRecordar').checked ? localStorage : sessionStorage).setItem('ff_acceso_srv', accesoSrv); } catch (err) {}
-    } catch (err) { msg(err.message); $('#pCodigo').select(); return; }
-    finally { $('#btnPuerta').disabled = false; }
-    accesoOk = true; $('#pCodigo').value = '';
-    return arrancar();
-  }
-  const hasta = +(leerDe('localStorage', 'ff_acceso_espera') || 0);
-  if (Date.now() < hasta) return msg(`Demasiados intentos. Probá de nuevo en ${Math.ceil((hasta - Date.now()) / 1000)} segundos.`);
-  const codigo = $('#pCodigo').value.trim(); // distingue mayúsculas y minúsculas
-  let ok = false;
   $('#btnPuerta').disabled = true; msg('');
-  try { ok = (await huellaDe(codigo)) === ACCESO.huella; }
-  catch (err) { msg('Este navegador no permite verificar el código. Probá con Chrome, Edge o Firefox actualizados.'); return; }
+  try {
+    const r = await api('/acceso', {method: 'POST', body: JSON.stringify({codigo: $('#pCodigo').value, recordar: $('#pRecordar').checked})});
+    accesoSrv = r.acceso;
+    try { ($('#pRecordar').checked ? localStorage : sessionStorage).setItem('ff_acceso_srv', accesoSrv); } catch (err) {}
+  } catch (err) { msg(err.message); $('#pCodigo').select(); return; }
   finally { $('#btnPuerta').disabled = false; }
-  if (!ok) {
-    const n = +(leerDe('localStorage', 'ff_acceso_intentos') || 0) + 1;
-    if (n >= MAX_INTENTOS) { anotar('ff_acceso_espera', Date.now() + ESPERA_MS); anotar('ff_acceso_intentos', 0); msg('Demasiados intentos. Esperá un minuto.'); }
-    else { anotar('ff_acceso_intentos', n); msg('Código incorrecto.'); }
-    $('#pCodigo').select(); return;
-  }
-  accesoOk = true; anotar('ff_acceso_intentos', 0);
-  try { ($('#pRecordar').checked ? localStorage : sessionStorage).setItem('ff_acceso', ACCESO.huella); } catch (err) { /* vale hasta cerrar la pestaña */ }
-  $('#pCodigo').value = '';
+  accesoOk = true; $('#pCodigo').value = '';
   arrancar();
 });
 // Para una computadora compartida: vuelve a pedir el código
@@ -204,11 +166,6 @@ $('#fLogin').addEventListener('submit', async e => {
   $('#lPw').value = '';
   try { await entrar(); } catch (err) { toast(err.message); }
 });
-// Clientes de ejemplo: un toque y entra
-$$('.demo-cuenta').forEach(b => b.onclick = () => {
-  $('#lCuit').value = b.dataset.cuit; $('#lPw').value = 'prueba123';
-  $('#fLogin button[type=submit]').click();
-});
 
 async function entrar() {
   me = await api('/me');
@@ -230,10 +187,6 @@ function salir(aviso = true) {
   cerrarSheets(); go('login'); if (aviso) toast('Saliste. Ingresá con otro cliente o agregá uno nuevo.');
 }
 $('#btnSalir').onclick = () => salir();
-$('#btnReiniciar').onclick = () => {
-  if (!confirm('Se borran los clientes y las facturas que cargaste y vuelven los datos de ejemplo. ¿Seguimos?')) return;
-  Simulador.reiniciar(); salir(false); toast('Datos de prueba reiniciados');
-};
 
 /* ---------- Clientes (en el ingreso): agregar, cambiar datos y dar de baja ---------- */
 // "Cambiar datos" y "Dar de baja" primero piden el CUIT y la contraseña del cliente
@@ -244,7 +197,7 @@ function pedirAcceso(que) {
   $('#btnAcceso').textContent = que === 'baja' ? 'Continuar' : 'Ver sus datos';
   $('#aCuit').value = $('#lCuit').value; $('#aPw').value = $('#lPw').value; // si ya los escribió en el ingreso
   // En la versión conectada alcanza con el CUIT: para llegar acá ya se puso el código del estudio
-  const sinClave = !SIMULADOR;
+  const sinClave = true;
   $('#aPw').required = !sinClave;
   [$('#aPw').closest('.pw'), $('label[for=aPw]')].forEach(e => e.style.display = sinClave ? 'none' : '');
   $('#accTxt').textContent = sinClave ? 'Ingresá el CUIT del cliente.' : 'Ingresá el CUIT y la contraseña del cliente.';
@@ -301,6 +254,10 @@ function abrirFormCliente(cli) {
   (cli ? $('#cNombre') : $('#cCuit')).focus();
 }
 $('#btnAgregar').onclick = () => abrirFormCliente(null);
+// Si ARCA dice que el cliente todavía no puede facturar, se avisa qué falta (los datos igual quedan guardados)
+function avisoArca(cli) {
+  if (cli.arca && !cli.arca.ok) alert(`${cli.razon_social} quedó guardado, pero todavía no puede facturar:\n\n${cli.arca.mensaje}`);
+}
 $('#fCli').addEventListener('submit', async e => {
   e.preventDefault();
   if ($('#cPw').value !== $('#cPw2').value) return toast('Las contraseñas no coinciden');
@@ -322,11 +279,14 @@ $('#fCli').addEventListener('submit', async e => {
       const cli = await api(`/clientes/${acceso.cuit}`, {method: 'PATCH', body: JSON.stringify(body)});
       cerrarSheets(); acceso = null;
       if (nueva) $('#lPw').value = '';
-      toast(`Se guardaron los datos de ${cli.razon_social}` + (nueva ? ' y su contraseña nueva' : '') + `: emite ${letrasTxt(cli.tipos_cbte, ' y ')}`);
+      toast(`Se guardaron los datos de ${cli.razon_social}` + (nueva ? ' y su contraseña nueva' : '') + `: emite ${letrasTxt(cli.tipos_cbte, ' y ')}`
+        + (cli.arca && cli.arca.ok ? '. ' + cli.arca.mensaje : ''));
+      avisoArca(cli);
     } else {
       const r = await api('/clientes', {method: 'POST', body: JSON.stringify(d)});
       guardarToken(r.token); cerrarSheets();
-      toast(`Se agregó a ${r.cliente.razon_social}: emite ${letrasTxt(r.cliente.tipos_cbte, ' y ')}`);
+      toast(`Se agregó a ${r.cliente.razon_social}: emite ${letrasTxt(r.cliente.tipos_cbte, ' y ')}` + (r.arca && r.arca.ok ? '. ' + r.arca.mensaje : ''));
+      avisoArca({...r.cliente, arca: r.arca});
       await entrar();
     }
   } catch (err) { toast(err.message); }
@@ -585,8 +545,8 @@ function mostrarFactura(f) {
     + (f.letra === 'B' ? `<div class="iva-cont">Régimen de Transparencia Fiscal al Consumidor (Ley 27.743) · IVA contenido: <b>${fmt(f.importe_iva)}</b></div>` : '')
     + `<div class="cae">CAE <b>${f.cae}</b> · Vto. ${vto}${f.entorno !== 'produccion' ? '<br><span class="ph">Entorno de ' + f.entorno + ': sin validez fiscal</span>' : ''}</div>`;
   // Nota de crédito: solo sobre facturas, en la versión conectada al servidor y mientras quede saldo
-  $('#btnNc').hidden = SIMULADOR || esNota(f) || !(f.saldo > 0);
-  $('#btnNd').hidden = SIMULADOR || esNota(f);
+  $('#btnNc').hidden = esNota(f) || !(f.saldo > 0);
+  $('#btnNd').hidden = esNota(f);
   // El original va al cliente con el que se factura: su mail y su celular se cargan en "Agregar cliente" / "Cambiar datos"
   $('#envPara').textContent = 'Para: ' + ((me && me.nombre_fantasia) || f.cliente);
   $('#envMail').value = (me && me.email) || '';
@@ -596,9 +556,7 @@ function mostrarFactura(f) {
 // copia: sin nada, las tres hojas; 'ORIGINAL' o 'DUPLICADO', solo esa hoja
 async function pdfBlob(f, copia) {
   const nombre = FacturaPdf.nombreArchivo(f, copia); // como el de ARCA: 20123456786_011_00003_00000026.pdf
-  if (!SIMULADOR) return new File([FacturaPdf.generar(f, me, copia ? {copias: [copia]} : {})], nombre, {type: 'application/pdf'}); // con el QR de ARCA
-  const r = await api(`/facturas/${f.id}/pdf${copia ? '?copia=' + copia : ''}`, {raw: true});
-  return new File([await r.blob()], nombre, {type: 'application/pdf'});
+  return new File([FacturaPdf.generar(f, me, copia ? {copias: [copia]} : {})], nombre, {type: 'application/pdf'}); // con el QR de ARCA
 }
 function descargar(file) {
   const url = URL.createObjectURL(file), a = document.createElement('a');
@@ -725,22 +683,21 @@ $('#btnCompartir').onclick = async () => {
 };
 
 /* ---------- Arranque: primero el código del estudio, después el ingreso del cliente ---------- */
-const ENTORNOS = {
-  simulado: 'Servidor de prueba · sin conexión con ARCA (CAE inventado)',
-  homologacion: 'Conectado a ARCA en homologación · facturas de prueba, sin validez fiscal',
-  produccion: 'Conectado a ARCA',
-};
+// Franja de arriba: si está conectado a ARCA (certificado vigente y ARCA respondiendo) o qué pasa
+async function estadoArca() {
+  const t = $('.topbar-prueba');
+  t.textContent = 'Verificando conexión con ARCA…'; t.className = 'topbar-prueba';
+  try {
+    const r = await api('/arca/estado');
+    t.textContent = r.conectado ? '● Conectado a ARCA' + (r.dias_cert < 30 ? ` · el certificado vence en ${r.dias_cert} días` : '')
+      : '● Sin conexión con ARCA: ' + r.motivo;
+    t.classList.add(r.conectado ? 'real' : 'sin');
+  } catch (e) { t.textContent = '● Sin conexión con el servidor'; t.classList.add('sin'); }
+}
 async function arrancar() {
-  if (!SIMULADOR) { // versión real: sin clientes de ejemplo ni "reiniciar"
-    $$('.demo, #btnReiniciar').forEach(e => e.style.display = 'none');
-    $('#lnkArca').style.display = '';
-    if (accesoOk) {
-      try {
-        params = params || await api('/parametros');
-        $('.topbar-prueba').textContent = ENTORNOS[params.entorno] || '';
-        $('.topbar-prueba').classList.toggle('real', params.entorno === 'produccion');
-      } catch (e) { if (!accesoOk) return render(); toast(e.message); }
-    }
+  if (accesoOk) {
+    try { params = params || await api('/parametros'); } catch (e) { if (!accesoOk) return render(); toast(e.message); }
+    estadoArca();
   }
   if (accesoOk && token) { try { await entrar(); return; } catch (e) { /* sesión vencida o cliente dado de baja: se muestra el ingreso */ } }
   render();

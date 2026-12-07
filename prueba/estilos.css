@@ -301,3 +301,4 @@ footer a:hover { text-decoration: underline; }
   .sheet .in { max-width: none; border-radius: 10px 10px 0 0; max-height: 90vh; }
 }
 .topbar-prueba.real { color: #bfe3a8; }
+.topbar-prueba.sin { color: #f2a59b; font-weight: 700; }

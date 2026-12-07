@@ -12,7 +12,7 @@
 <div class="topbar">
   <div class="topbar-inner">
     <strong>Estudio Contable José A. Quacquarini y Asoc.</strong>
-    <span class="topbar-prueba">Versión de prueba · sin conexión con ARCA</span>
+    <span class="topbar-prueba"></span>
   </div>
 </div>
 
@@ -77,13 +77,7 @@
               <button class="btn sec peligro-sec" type="button" id="btnBajaCli">Dar de baja</button>
             </div>
           </div>
-          <div class="demo">
-            <p>Versión de prueba · clientes de ejemplo (contraseña <b>prueba123</b>)</p>
-            <button type="button" class="demo-cuenta" data-cuit="20-12345678-6"><b>Martín Gómez · Monotributista</b><span>20-12345678-6 · Factura C</span></button>
-            <button type="button" class="demo-cuenta" data-cuit="27-23456789-1"><b>Carolina Ruiz · Responsable Inscripto</b><span>27-23456789-1 · Factura A y B</span></button>
-            <button type="button" class="demo-cuenta" data-cuit="20-30123456-3"><b>Pablo Sosa · Exento</b><span>20-30123456-3 · Factura C</span></button>
-          </div>
-          <a class="reset" id="lnkArca" href="arca.html" style="display:none">Conexión con ARCA (certificado del estudio)</a>
+          <a class="reset" id="lnkArca" href="arca.html">Conexión con ARCA (certificado del estudio)</a>
           <button class="reset" type="button" id="btnCerrarAcceso">Cerrar el acceso del estudio en esta computadora</button>
         </form>
       </div>
@@ -230,7 +224,6 @@
     <button class="btn" type="button" id="btnSalir">Salir / cambiar de cliente</button>
   </div>
   <p class="hint">Para cambiar sus datos o darlo de baja, salí y usá los botones del ingreso, junto a "Agregar cliente".</p>
-  <button class="reset" type="button" id="btnReiniciar">Reiniciar los datos de prueba</button>
 </div></div>
 
 <!-- Nota de crédito sobre la factura que se está viendo: anularla o hacer un descuento -->
@@ -311,7 +304,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="qrcode.js"></script>
 <script src="pdf.js" charset="utf-8"></script>
-<script src="simulador.js" charset="utf-8"></script>
 <script src="app.js" charset="utf-8"></script>
 </body>
 </html>

@@ -25,7 +25,7 @@ export function leer(token, tipo) {
 }
 
 /* ---------- Código de acceso del estudio (lo controla el servidor) ---------- */
-const MAX_INTENTOS = 5, ESPERA_SEG = 60;
+const MAX_INTENTOS = 5, ESPERA_SEG = 15 * 60; // 5 códigos mal seguidos → 15 minutos de espera
 
 export async function validarAcceso(codigo, recordar, ip) {
   const real = String(process.env.ACCESO_CODIGO || '').trim();
@@ -42,7 +42,7 @@ export async function validarAcceso(codigo, recordar, ip) {
     await q(`INSERT INTO intentos_acceso (ip, n, hasta) VALUES ($1, $2, $3)
              ON CONFLICT (ip) DO UPDATE SET n = $2, hasta = $3`,
       [ip, bloquear ? 0 : n, bloquear ? new Date(Date.now() + ESPERA_SEG * 1000) : null]);
-    throw new ErrorHttp(401, bloquear ? 'Demasiados intentos. Esperá un minuto.' : 'Código incorrecto.');
+    throw new ErrorHttp(401, bloquear ? 'Demasiados intentos. Esperá 15 minutos.' : 'Código incorrecto.');
   }
   if (reg) await q('DELETE FROM intentos_acceso WHERE ip = $1', [ip]);
   return firmar({ t: 'acceso' }, recordar ? 24 * 90 : 12);

@@ -77,6 +77,29 @@ function facturaDict(f, c, x = { acred: {}, deb: {}, orig: {} }) {
   return base;
 }
 
+/* ---------- ¿El cliente ya puede facturar en ARCA? ----------
+   Al agregar o cambiar un cliente se le pregunta a ARCA el último comprobante de su punto de venta:
+   si responde, la delegación al estudio y el punto de venta Web Services están bien. */
+async function chequearArca(c) {
+  const ent = arca.entorno();
+  if (ent === 'simulado') return null;
+  const pv = c.punto_venta, tipo = tiposDe(c.condicion_iva)[0].id;
+  try {
+    await arca.ultimoAutorizado(c.cuit, pv, tipo);
+    return { ok: true, mensaje: 'ARCA confirmó que ya puede facturar' };
+  } catch (e) {
+    const t = e.message || '';
+    let mensaje;
+    if (e instanceof arca.ArcaSinRespuesta) mensaje = 'ARCA no respondió. Probalo más tarde desde "Conexión con ARCA → Probar conexión".';
+    else if ((e.codigos || []).includes(11002) || /punto de venta/i.test(t)) {
+      mensaje = `El punto de venta ${pv} no está habilitado para Web Services en ARCA. Revisá que el cliente lo haya creado con un sistema que termine en "Web Services" (paso 2 de la guía) y que el número coincida.`;
+    } else if ((e.codigos || []).some(x => x >= 600 && x <= 602) || /relaci|autoriz|representa/i.test(t)) {
+      mensaje = 'El cliente todavía no autorizó al estudio en ARCA (paso 1 de la guía: Administrador de Relaciones → Facturación Electrónica → Computador Fiscal facturafacil).';
+    } else mensaje = 'ARCA respondió: ' + t;
+    return { ok: false, mensaje };
+  }
+}
+
 /* ---------- Emisión con ARCA ---------- */
 // Facturas que quedaron sin respuesta de ARCA: se buscan en ARCA para saber si se autorizaron
 async function verificarPendientes(cuit, filtro = {}) {
@@ -154,7 +177,6 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
   let m;
   const h = k => headers[k] || headers[k.toLowerCase()] || '';
 
-  await arca.cargarEntorno();
   if (path === '/api/acceso' && metodo === 'POST') {
     return { acceso: await validarAcceso(body.codigo, !!body.recordar, ip || 'sin-ip') };
   }
@@ -202,7 +224,7 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
       [cuit, c.razon_social, c.domicilio, c.iibb, c.condicion_iva, c.categoria, c.tope_anual, c.punto_venta, c.concepto, c.inicio_actividades, hashClave(password),
         c.nombre_fantasia, c.email, c.celular]);
-    return { ...abrirSesion(nuevo), cliente: await clienteDict(nuevo) };
+    return { ...abrirSesion(nuevo), cliente: await clienteDict(nuevo), arca: await chequearArca(nuevo) };
   }
   if (path === '/api/clientes/acceso' && metodo === 'POST') return clienteDict(await porCuit(body.usuario));
   // Contraseña olvidada: el personal del estudio (ya entró con el código del estudio) le pone una nueva al cliente
@@ -225,7 +247,7 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
         nombre_fantasia = $13, email = $14, celular = $15 WHERE cuit = $1 RETURNING *`,
       [c.cuit, c.razon_social, c.domicilio, c.iibb, c.condicion_iva, c.categoria, c.tope_anual, c.punto_venta, c.concepto, c.inicio_actividades,
         nueva ? hashClave(nueva) : null, nueva ? 1 : 0, c.nombre_fantasia, c.email, c.celular]);
-    return clienteDict(act);
+    return { ...(await clienteDict(act)), arca: await chequearArca(act) };
   }
   if ((m = path.match(/^\/api\/clientes\/(\d+)\/baja$/)) && metodo === 'POST') {
     const c = await porCuit(m[1]);
@@ -251,29 +273,32 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
 
   /* ---- Conexión con ARCA (certificado del estudio) ---- */
   if (path === '/api/arca' && metodo === 'GET') {
-    const r = { activo: arca.entorno(), entornos: {} };
-    for (const e of ['homologacion', 'produccion']) {
-      const cfg = await arca.configuracion(e);
-      r.entornos[e] = cfg ? { cuit: cfg.cuit, csr: cfg.csr, certificado: !!cfg.certificado, cert_vence: cfg.cert_vence } : null;
-    }
-    return r;
+    const cfg = await arca.configuracion('produccion');
+    return { produccion: cfg ? { cuit: cfg.cuit, csr: cfg.csr, certificado: !!cfg.certificado, cert_vence: cfg.cert_vence } : null };
   }
-  if (path === '/api/arca/activo' && metodo === 'POST') {
-    try { await arca.elegirEntorno(body.entorno); return { activo: arca.entorno() }; }
-    catch (e) { if (e instanceof arca.ArcaError) throw new ErrorHttp(422, e.message); throw e; }
+  // ¿Está conectado a ARCA? Certificado cargado y vigente, y ARCA responde. Lo muestra la franja de arriba.
+  if (path === '/api/arca/estado' && metodo === 'GET') {
+    const cfg = await arca.configuracion('produccion');
+    if (!cfg?.certificado) return { conectado: false, motivo: 'falta cargar el certificado del estudio' };
+    const dias = Math.floor((new Date(cfg.cert_vence) - Date.now()) / 864e5);
+    if (dias < 0) return { conectado: false, motivo: 'venció el certificado del estudio' };
+    try {
+      const s = await arca.estadoServidores('produccion');
+      if ([s.app, s.base, s.autenticacion].some(x => x !== 'OK')) return { conectado: false, motivo: 'ARCA está con problemas' };
+    } catch (e) { return { conectado: false, motivo: 'ARCA no responde' }; }
+    return { conectado: true, cert_vence: cfg.cert_vence, dias_cert: dias };
   }
   if (path === '/api/arca/pedido' && metodo === 'POST') {
-    const ent = body.entorno, cuit = String(body.cuit || '').replace(/\D/g, '');
-    if (!['homologacion', 'produccion'].includes(ent)) throw new ErrorHttp(422, 'Entorno inválido');
+    const ent = 'produccion', cuit = String(body.cuit || '').replace(/\D/g, '');
     if (!validarCuit(cuit)) throw new ErrorHttp(422, 'CUIT del estudio inválido');
     return { csr: await arca.generarPedido(ent, cuit) };
   }
   if (path === '/api/arca/certificado' && metodo === 'POST') {
-    try { return await arca.guardarCertificado(body.entorno, body.certificado); }
+    try { return await arca.guardarCertificado('produccion', body.certificado); }
     catch (e) { if (e instanceof arca.ArcaError) throw new ErrorHttp(422, e.message); throw e; }
   }
   if (path === '/api/arca/probar' && metodo === 'POST') {
-    const ent = body.entorno, cfg = await arca.configuracion(ent);
+    const ent = 'produccion', cfg = await arca.configuracion(ent);
     if (!cfg?.certificado) throw new ErrorHttp(422, 'Falta cargar el certificado');
     const pasos = [];
     try {

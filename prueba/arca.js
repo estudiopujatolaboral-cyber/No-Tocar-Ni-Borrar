@@ -1,5 +1,7 @@
 /* Conexión con ARCA: generar el pedido de certificado, cargar el certificado y probar la conexión.
    Necesita el código de acceso del estudio (se ingresa en la página principal). */
+// Solo funciona en su dirección: abierta desde otro lado, lleva a la real
+if (!/^facturar\.estudioquacquarini\.com\.ar$|\.netlify\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)) location.replace('https://facturar.estudioquacquarini.com.ar/arca.html');
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const fmtCuit = c => (c && c.length === 11) ? `${c.slice(0, 2)}-${c.slice(2, 10)}-${c.slice(10)}` : (c || '');
@@ -20,9 +22,16 @@ async function api(path, body) {
   return j;
 }
 
-const NOMBRES_CORTOS = {simulado: 'modo simulado', homologacion: 'homologación', produccion: 'producción'};
-const NOMBRES = {homologacion: 'Homologación (pruebas)', produccion: 'Producción (facturas reales)'};
-const ACTIVO = {simulado: 'El servidor está en modo simulado: todavía no usa ARCA', homologacion: 'Facturá Fácil usa ARCA en homologación', produccion: 'Facturá Fácil usa ARCA en producción'};
+const NOMBRES = {produccion: 'Certificado del estudio'};
+// Franja de arriba: si está conectado a ARCA
+async function estado() {
+  const t = $('#activo');
+  try {
+    const r = await api('/arca/estado');
+    t.textContent = r.conectado ? '● Conectado a ARCA' : '● Sin conexión con ARCA: ' + r.motivo;
+    t.className = 'topbar-prueba ' + (r.conectado ? 'real' : 'sin');
+  } catch (e) { t.textContent = '● Sin conexión con el servidor'; t.className = 'topbar-prueba sin'; }
+}
 
 function bloque(ent, d) {
   const homo = ent === 'homologacion';
@@ -67,25 +76,13 @@ async function cargar() {
   if (!acceso) { location.href = './'; return; }
   try {
     const r = await api('/arca');
-    $('#activo').textContent = ACTIVO[r.activo] || '';
-    const op = (e, txt, sub) => `<button type="button" class="${r.activo === e ? 'on' : ''}" data-activo="${e}"${e !== 'simulado' && !r.entornos[e]?.certificado ? ' disabled title="Primero cargá el certificado"' : ''}>${txt}<small>${sub}</small></button>`;
-    $('#cuerpo').innerHTML = `<section class="panel ent"><h2>Con qué trabaja Facturá Fácil</h2>
-        <p class="hint">Cambia al instante para todo el estudio. Las facturas de cada modo se guardan por separado.</p>
-        <div class="seg activo">${op('simulado', 'Simulado', 'sin ARCA, CAE inventado')}${op('homologacion', 'Homologación', 'ARCA de prueba, sin validez')}${op('produccion', 'Producción', 'facturas reales')}</div></section>`
-      + ['homologacion', 'produccion'].map(e => bloque(e, r.entornos[e])).join('');
+    $('#cuerpo').innerHTML = bloque('produccion', r.produccion);
+    estado();
   } catch (e) { $('#cuerpo').innerHTML = `<p class="salida mal">${esc(e.message)}</p>`; }
 }
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.activo) {
-    const ent = b.dataset.activo;
-    if (b.classList.contains('on')) return;
-    if (ent === 'produccion' && !confirm('Desde ahora las facturas que se emitan van a ser REALES, con validez fiscal. ¿Seguimos?')) return;
-    try { await api('/arca/activo', {entorno: ent}); toast('Listo: Facturá Fácil trabaja en ' + NOMBRES_CORTOS[ent]); cargar(); }
-    catch (err) { toast(err.message); }
-    return;
-  }
   const s = b.closest('[data-ent]'), ent = s && s.dataset.ent;
   if (!ent) return;
   try {
