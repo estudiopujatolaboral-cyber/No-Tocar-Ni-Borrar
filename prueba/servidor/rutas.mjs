@@ -1,7 +1,7 @@
 // Las direcciones /api que usa la página (las mismas que responde simulador.js)
 import {
   ErrorHttp, TIPOS_CBTE, CONDICIONES_IVA_RECEPTOR, CONDICIONES_POR_LETRA, ALICUOTAS_IVA, CONDICIONES_VENTA, DOC_TIPOS, TOPE_CF,
-  MONOTRIBUTO, validarCuit, aplicarDatos, prepararFactura, prepararNotaCredito, TIPOS_NC, tiposDe, hoy, sumarDias, r2, numeroTxt, linkQr,
+  MONOTRIBUTO, validarCuit, aplicarDatos, prepararFactura, prepararNotaCredito, prepararNotaDebito, tiposDe, hoy, sumarDias, r2, numeroTxt, linkQr,
 } from './reglas.mjs';
 import { q, uno } from './db.mjs';
 import { validarAcceso, leer, hashClave, claveOk, abrirSesion } from './sesion.mjs';
@@ -17,7 +17,7 @@ async function clienteDict(c) {
       COALESCE(SUM(CASE WHEN tipo_cbte IN (3, 8, 13) THEN -importe_total ELSE importe_total END) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4), 0) AS mes_total,
       COALESCE(SUM(CASE WHEN tipo_cbte IN (3, 8, 13) THEN -importe_neto ELSE importe_neto END) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4), 0) AS mes_neto,
       COALESCE(SUM(CASE WHEN tipo_cbte IN (3, 8, 13) THEN -importe_iva ELSE importe_iva END) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4), 0) AS mes_iva,
-      COUNT(*) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4 AND tipo_cbte NOT IN (3, 8, 13)) AS mes_n,
+      COUNT(*) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4 AND tipo_cbte IN (1, 6, 11)) AS mes_n,
       COUNT(*) AS total
     FROM facturas WHERE cuit_cliente = $1 AND entorno = $2`, [c.cuit, ent, desde, mes + '%']);
   const f12 = r2(+t.f12 + Number(c.ajuste_facturado_12m || 0)), tope = Number(c.tope_anual);
@@ -43,13 +43,15 @@ function fechasServicio(concepto, fecha) {
 // Notas de crédito hechas sobre las facturas (lo acreditado de cada una) y datos de la factura asociada
 async function extrasNc(filas) {
   const ids = filas.map(f => f.id), asoc = filas.map(f => f.asociada_id).filter(Boolean);
-  const acred = ids.length ? await q(`SELECT asociada_id, SUM(importe_total) AS t FROM facturas
-      WHERE asociada_id = ANY($1::int[]) AND estado IN ('autorizada', 'pendiente') GROUP BY asociada_id`, [ids]) : [];
+  const acred = ids.length ? await q(`SELECT asociada_id,
+        SUM(CASE WHEN tipo_cbte IN (3, 8, 13) THEN importe_total ELSE 0 END) AS t,
+        SUM(CASE WHEN tipo_cbte IN (2, 7, 12) THEN importe_total ELSE 0 END) AS d
+      FROM facturas WHERE asociada_id = ANY($1::int[]) AND estado IN ('autorizada', 'pendiente') GROUP BY asociada_id`, [ids]) : [];
   const orig = asoc.length ? await q('SELECT id, tipo_cbte, punto_venta, numero, fecha FROM facturas WHERE id = ANY($1::int[])', [asoc]) : [];
-  return { acred: Object.fromEntries(acred.map(r => [r.asociada_id, +r.t])), orig: Object.fromEntries(orig.map(r => [r.id, r])) };
+  return { acred: Object.fromEntries(acred.map(r => [r.asociada_id, +r.t])), deb: Object.fromEntries(acred.map(r => [r.asociada_id, +r.d])), orig: Object.fromEntries(orig.map(r => [r.id, r])) };
 }
 
-function facturaDict(f, c, x = { acred: {}, orig: {} }) {
+function facturaDict(f, c, x = { acred: {}, deb: {}, orig: {} }) {
   const T = TIPOS_CBTE[f.tipo_cbte], alic = f.alicuota_id ? ALICUOTAS_IVA.find(a => a.id === f.alicuota_id).pct : null;
   const base = {
     id: f.id, tipo_cbte: f.tipo_cbte, letra: T.letra, tipo_nombre: T.nombre, cod: T.cod,
@@ -63,9 +65,10 @@ function facturaDict(f, c, x = { acred: {}, orig: {} }) {
     estado: f.estado, cae: f.cae, cae_vto: f.cae_vto, observaciones: f.observaciones, entorno: f.entorno,
     clase: T.clase,
   };
-  if (T.clase === 'factura') { // cuánto se acreditó con notas de crédito y cuánto queda
+  if (T.clase === 'factura') { // lo acreditado (notas de crédito), lo debitado (notas de débito) y lo que queda
     base.acreditado = r2(x.acred[f.id] || 0);
-    base.saldo = r2(num(f.importe_total) - base.acreditado);
+    base.debitado = r2((x.deb || {})[f.id] || 0);
+    base.saldo = r2(num(f.importe_total) + base.debitado - base.acreditado);
   } else if (f.asociada_id && x.orig[f.asociada_id]) {
     const o = x.orig[f.asociada_id];
     base.asociada = { id: o.id, tipo_nombre: TIPOS_CBTE[o.tipo_cbte].nombre, numero: numeroTxt(o.punto_venta, o.numero), fecha: o.fecha };
@@ -196,6 +199,15 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
     return { ...abrirSesion(nuevo), cliente: await clienteDict(nuevo) };
   }
   if (path === '/api/clientes/acceso' && metodo === 'POST') return clienteDict(await credenciales());
+  // Contraseña olvidada: el personal del estudio (ya entró con el código del estudio) le pone una nueva al cliente
+  if ((m = path.match(/^\/api\/clientes\/(\d+)\/restablecer$/)) && metodo === 'POST') {
+    const nueva = String(body.nueva_password || '');
+    if (nueva.length < 6) throw new ErrorHttp(422, 'La contraseña nueva tiene que tener al menos 6 caracteres');
+    const c = await uno('UPDATE clientes SET password_hash = $2, pw_version = pw_version + 1 WHERE cuit = $1 RETURNING razon_social',
+      [m[1], hashClave(nueva)]);
+    if (!c) throw new ErrorHttp(404, 'No hay ningún cliente cargado con ese CUIT');
+    return { nombre: c.razon_social };
+  }
   if ((m = path.match(/^\/api\/clientes\/(\d+)$/)) && metodo === 'PATCH') {
     const c = await credenciales(m[1]);
     const nueva = body.nueva_password ? String(body.nueva_password) : '';
@@ -293,8 +305,13 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
   if ((m = path.match(/^\/api\/facturas\/(\d+)\/nota-credito$/)) && metodo === 'POST') {
     const fac = await uno('SELECT * FROM facturas WHERE id = $1 AND cuit_cliente = $2 AND entorno = $3', [+m[1], c.cuit, arca.entorno()]);
     if (!fac) throw new ErrorHttp(404, 'No encontramos esa factura');
-    const acred = (await extrasNc([fac])).acred[fac.id] || 0;
-    return emitir(c, body, prepararNotaCredito(c, fac, body, r2(Number(fac.importe_total) - acred)));
+    const x = await extrasNc([fac]), saldo = r2(Number(fac.importe_total) + (x.deb[fac.id] || 0) - (x.acred[fac.id] || 0));
+    return emitir(c, body, prepararNotaCredito(c, fac, body, saldo));
+  }
+  if ((m = path.match(/^\/api\/facturas\/(\d+)\/nota-debito$/)) && metodo === 'POST') {
+    const fac = await uno('SELECT * FROM facturas WHERE id = $1 AND cuit_cliente = $2 AND entorno = $3', [+m[1], c.cuit, arca.entorno()]);
+    if (!fac) throw new ErrorHttp(404, 'No encontramos esa factura');
+    return emitir(c, body, prepararNotaDebito(c, fac, body));
   }
   throw new ErrorHttp(404, 'Not Found');
 }

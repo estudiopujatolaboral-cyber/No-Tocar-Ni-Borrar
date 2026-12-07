@@ -296,6 +296,17 @@ function abrirFormCliente(cli) {
   (cli ? $('#cNombre') : $('#cCuit')).focus();
 }
 $('#btnAgregar').onclick = () => abrirFormCliente(null);
+// Contraseña del cliente olvidada (solo en la versión conectada: el código del estudio ya la protege)
+$('#btnOlvide').onclick = async () => {
+  const cuit = $('#lCuit').value.replace(/\D/g, '');
+  if (cuit.length !== 11) { $('#lCuit').focus(); return toast('Escribí primero el CUIT del cliente'); }
+  const nueva = prompt(`Contraseña nueva para el CUIT ${fmtCuit(cuit)} (mínimo 6 caracteres):`);
+  if (nueva === null) return;
+  try {
+    const r = await api(`/clientes/${cuit}/restablecer`, {method: 'POST', body: JSON.stringify({nueva_password: nueva})});
+    $('#lPw').value = ''; toast(`Listo: ${r.nombre} tiene contraseña nueva. Ya podés ingresar con ella.`); $('#lPw').focus();
+  } catch (err) { toast(err.message); }
+};
 $('#fCli').addEventListener('submit', async e => {
   e.preventDefault();
   if ($('#cPw').value !== $('#cPw2').value) return toast('Las contraseñas no coinciden');
@@ -329,12 +340,13 @@ $('#fCli').addEventListener('submit', async e => {
 
 /* ---------- Inicio ---------- */
 // Las notas de crédito restan: van con signo menos. Una factura con notas de crédito muestra lo que quedó.
-const esNc = f => f.clase === 'nc';
-const importeFila = f => esNc(f) ? '− ' + fmt(f.importe_total)
-  : f.acreditado ? `${fmt(f.importe_total)}<br><small class="mut">${f.saldo > 0 ? 'queda ' + fmt(f.saldo) : 'anulada'}</small>` : fmt(f.importe_total);
+const esNc = f => f.clase === 'nc', esNd = f => f.clase === 'nd', esNota = f => esNc(f) || esNd(f);
+const signo = f => esNc(f) ? -1 : 1;
+const importeFila = f => esNc(f) ? '− ' + fmt(f.importe_total) : esNd(f) ? '+ ' + fmt(f.importe_total)
+  : (f.acreditado || f.debitado) ? `${fmt(f.importe_total)}<br><small class="mut">${f.saldo > 0 ? 'queda ' + fmt(f.saldo) : 'anulada'}</small>` : fmt(f.importe_total);
 const fila = f => {
   const cls = f.estado === 'autorizada' ? '' : f.estado === 'pendiente' ? 'pend' : 'rech';
-  const txt = f.estado === 'autorizada' ? (f.clase === 'nc' ? 'NC' : f.letra) : f.estado === 'pendiente' ? '…' : '✕';
+  const txt = f.estado === 'autorizada' ? (esNc(f) ? 'NC' : esNd(f) ? 'ND' : f.letra) : f.estado === 'pendiente' ? '…' : '✕';
   const d = f.fecha.split('-').reverse().slice(0, 2).join('/');
   return `<div class="row" data-fac="${f.id}"><div class="ic ${cls}">${txt}</div><div class="t"><b>${esc(f.receptor)}</b><small>${d} · N° ${f.numero} · ${esc(f.detalle)}${f.estado !== 'autorizada' ? ' · ' + f.estado : ''}</small></div><div class="m">${importeFila(f)}</div></div>`;
 };
@@ -380,13 +392,13 @@ function pintarMedidor() {
 }
 
 /* ---------- Facturas del cliente ---------- */
-const filaTabla = f => `<tr data-fac="${f.id}"><td style="white-space:nowrap">${fechaAR(f.fecha)}</td><td style="white-space:nowrap">${esNc(f) ? 'NC ' : ''}${f.letra} ${f.numero}</td><td>${esc(f.receptor)}</td>`
+const filaTabla = f => `<tr data-fac="${f.id}"><td style="white-space:nowrap">${fechaAR(f.fecha)}</td><td style="white-space:nowrap">${esNc(f) ? 'NC ' : esNd(f) ? 'ND ' : ''}${f.letra} ${f.numero}</td><td>${esc(f.receptor)}</td>`
   + `<td class="col-detalle">${esc(f.detalle)}</td><td><span class="estado ${f.estado}">${ESTADOS[f.estado] || esc(f.estado)}</span></td><td class="num">${importeFila(f)}</td></tr>`;
 async function cargarHistorial() {
   try { facturasCache = await api('/facturas?limite=1000'); } catch (err) { toast(err.message); }
   $('#todas').innerHTML = facturasCache.map(filaTabla).join('') || '<tr class="vacio"><td colspan="6">Todavía no tiene facturas</td></tr>';
-  const total = facturasCache.filter(f => f.estado === 'autorizada').reduce((s, f) => s + (esNc(f) ? -1 : 1) * f.importe_total, 0), n = facturasCache.length;
-  $('#tResumen').textContent = n ? `${me.razon_social} · ${n} ${n === 1 ? 'comprobante' : 'comprobantes'} · ${fmt(total)} facturado (descontadas las notas de crédito)` : me.razon_social;
+  const total = facturasCache.filter(f => f.estado === 'autorizada').reduce((s, f) => s + signo(f) * f.importe_total, 0), n = facturasCache.length;
+  $('#tResumen').textContent = n ? `${me.razon_social} · ${n} ${n === 1 ? 'comprobante' : 'comprobantes'} · ${fmt(total)} facturado (con notas de crédito y débito)` : me.razon_social;
 }
 function abrirFactura(id) {
   const f = facturasCache.find(x => String(x.id) === String(id));
@@ -551,7 +563,7 @@ async function verFactura(id) {
   if (!f || f.estado !== 'autorizada') { toast('No encontramos esa factura'); go('historial'); return; }
   mostrarFactura(f);
   $('#okBox').hidden = !recienEmitida;
-  $('#okTit').textContent = esNc(f) ? '¡Nota de crédito emitida!' : '¡Factura emitida!';
+  $('#okTit').textContent = esNc(f) ? '¡Nota de crédito emitida!' : esNd(f) ? '¡Nota de débito emitida!' : '¡Factura emitida!';
   $('#fTitulo').hidden = recienEmitida;
   $('#fTitulo').textContent = f.tipo_nombre + ' ' + f.numero;
   recienEmitida = false;
@@ -570,14 +582,17 @@ function mostrarFactura(f) {
     + (f.letra === 'A' ? linea('Condición frente al IVA', esc(f.condicion_iva_receptor)) : '')
     + linea('Concepto', esc(f.detalle))
     + linea('Cond. de venta', esc(f.condicion_venta))
-    + (esNc(f) && f.asociada ? linea('Corrige a', `${esc(f.asociada.tipo_nombre)} ${esc(f.asociada.numero)} del ${fechaAR(f.asociada.fecha)}`) : '')
-    + (!esNc(f) && f.acreditado ? linea('Notas de crédito', '− ' + fmt(f.acreditado)) + linea(f.saldo > 0 ? 'Queda' : 'Estado', f.saldo > 0 ? fmt(f.saldo) : 'Anulada por completo') : '')
+    + (esNota(f) && f.asociada ? linea('Corrige a', `${esc(f.asociada.tipo_nombre)} ${esc(f.asociada.numero)} del ${fechaAR(f.asociada.fecha)}`) : '')
+    + (!esNota(f) && f.debitado ? linea('Notas de débito', '+ ' + fmt(f.debitado)) : '')
+    + (!esNota(f) && f.acreditado ? linea('Notas de crédito', '− ' + fmt(f.acreditado)) : '')
+    + (!esNota(f) && (f.acreditado || f.debitado) ? linea(f.saldo > 0 ? 'Queda' : 'Estado', f.saldo > 0 ? fmt(f.saldo) : 'Anulada por completo') : '')
     + (f.letra === 'A' ? linea('Importe sin IVA', fmt(f.importe_neto)) + linea('IVA ' + pctTxt(f.alicuota), fmt(f.importe_iva)) : '')
     + `<div class="tot"><span>Total</span><span>${fmt(f.importe_total)}</span></div>`
     + (f.letra === 'B' ? `<div class="iva-cont">Régimen de Transparencia Fiscal al Consumidor (Ley 27.743) · IVA contenido: <b>${fmt(f.importe_iva)}</b></div>` : '')
     + `<div class="cae">CAE <b>${f.cae}</b> · Vto. ${vto}${f.entorno !== 'produccion' ? '<br><span class="ph">Entorno de ' + f.entorno + ': sin validez fiscal</span>' : ''}</div>`;
   // Nota de crédito: solo sobre facturas, en la versión conectada al servidor y mientras quede saldo
-  $('#btnNc').hidden = SIMULADOR || esNc(f) || !(f.saldo > 0);
+  $('#btnNc').hidden = SIMULADOR || esNota(f) || !(f.saldo > 0);
+  $('#btnNd').hidden = SIMULADOR || esNota(f);
   // El original va al cliente con el que se factura: su mail y su celular se cargan en "Agregar cliente" / "Cambiar datos"
   $('#envPara').textContent = 'Para: ' + ((me && me.nombre_fantasia) || f.cliente);
   $('#envMail').value = (me && me.email) || '';
@@ -597,39 +612,50 @@ function descargar(file) {
 }
 
 /* ---------- Nota de crédito: anular la factura o hacer un descuento ---------- */
-let ncModo = 'anular';
+// La misma ventana sirve para la nota de débito (notaTipo = 'nd'): suma un importe a la factura
+let ncModo = 'anular', notaTipo = 'nc';
 function ncPintar() {
-  const f = ultimaFactura, esA = f.letra === 'A', desc = ncModo === 'descuento';
+  const f = ultimaFactura, esA = f.letra === 'A', nd = notaTipo === 'nd', desc = nd || ncModo === 'descuento';
+  $('#ncTit').textContent = nd ? 'Nota de débito' : 'Nota de crédito';
+  $('#ncModoLbl').hidden = $('#ncModo').hidden = nd;
   $$('#ncModo button').forEach(b => b.classList.toggle('on', b.dataset.v === ncModo));
   $('#ncImpBox').hidden = !desc;
-  $('#ncImpLbl').textContent = esA ? 'Importe del descuento sin IVA' : 'Importe del descuento';
-  $('#ncImpHint').textContent = esA ? `El IVA (${pctTxt(f.alicuota)}) se suma solo. Queda de la factura: ${fmt(f.saldo)} con IVA.`
-    : `Queda de la factura: ${fmt(f.saldo)}.`;
-  $('#ncResumen').textContent = desc ? 'Se emite una nota de crédito por el descuento y la factura queda con el resto.'
+  const que = nd ? 'recargo' : 'descuento';
+  $('#ncImpLbl').textContent = esA ? `Importe del ${que} sin IVA` : `Importe del ${que}`;
+  $('#ncImpHint').textContent = nd ? (esA ? `El IVA (${pctTxt(f.alicuota)}) se suma solo.` : 'Va con el mismo IVA que la factura.')
+    : esA ? `El IVA (${pctTxt(f.alicuota)}) se suma solo. Queda de la factura: ${fmt(f.saldo)} con IVA.` : `Queda de la factura: ${fmt(f.saldo)}.`;
+  $('#ncDetalle').placeholder = nd ? 'Ej.: Intereses por pago fuera de término' : 'Ej.: Bonificación por pago anticipado';
+  $('#btnNcEmitir').textContent = nd ? 'Emitir nota de débito' : 'Emitir nota de crédito';
+  $('#ncResumen').textContent = nd ? 'Se emite una nota de débito asociada a la factura, que suma ese importe.'
+    : desc ? 'Se emite una nota de crédito por el descuento y la factura queda con el resto.'
     : `Se emite una nota de crédito por ${fmt(f.saldo)} y la factura queda anulada${f.acreditado ? ' (lo que quedaba)' : ''}.`;
 }
-$('#btnNc').onclick = () => {
-  const f = ultimaFactura; ncModo = 'anular';
+$('#btnNd').onclick = () => abrirNota('nd');
+$('#btnNc').onclick = () => abrirNota('nc');
+function abrirNota(tipoNota) {
+  const f = ultimaFactura; ncModo = 'anular'; notaTipo = tipoNota;
   $('#fNc').reset();
   $('#ncSobre').textContent = `Sobre la ${f.tipo_nombre} N° ${f.numero} del ${fechaAR(f.fecha)} a ${f.receptor}, por ${fmt(f.importe_total)}.`;
   ncPintar(); cerrarSheets(); abrir('mNc');
-};
+  if (tipoNota === 'nd') $('#ncImporte').focus();
+}
 $$('#ncModo button').forEach(b => b.onclick = () => { ncModo = b.dataset.v; ncPintar(); if (ncModo === 'descuento') $('#ncImporte').focus(); });
 $('#ncImporte').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^\d,]/g, '').replace(/,(?=.*,)/g, ''); });
 $('#fNc').addEventListener('submit', async e => {
   e.preventDefault();
-  const f = ultimaFactura, body = {detalle: $('#ncDetalle').value.trim()};
-  if (ncModo === 'anular') body.anular = true;
+  const f = ultimaFactura, body = {detalle: $('#ncDetalle').value.trim()}, nd = notaTipo === 'nd';
+  if (!nd && ncModo === 'anular') body.anular = true;
   else {
     body.importe = parseFloat(($('#ncImporte').value || '0').replace(',', '.'));
-    if (!body.importe) return toast('Ingresá el importe del descuento');
+    if (!body.importe) return toast(nd ? 'Ingresá el importe del recargo' : 'Ingresá el importe del descuento');
   }
-  if (!confirm(ncModo === 'anular' ? `¿Anular la ${f.tipo_nombre} N° ${f.numero}? Se emite la nota de crédito en ARCA y no se puede deshacer.`
+  if (!confirm(nd ? `¿Emitir una nota de débito sobre la ${f.tipo_nombre} N° ${f.numero}? Se emite en ARCA y no se puede deshacer.`
+    : ncModo === 'anular' ? `¿Anular la ${f.tipo_nombre} N° ${f.numero}? Se emite la nota de crédito en ARCA y no se puede deshacer.`
     : `¿Emitir una nota de crédito por el descuento? Se emite en ARCA y no se puede deshacer.`)) return;
   const Ld = $('#load'); Ld.style.display = 'flex'; $('#loadTxt').textContent = 'Conectando con ARCA…';
   $('#btnNcEmitir').disabled = true;
   try {
-    const nc = await api(`/facturas/${f.id}/nota-credito`, {method: 'POST', body: JSON.stringify(body)});
+    const nc = await api(`/facturas/${f.id}/${nd ? 'nota-debito' : 'nota-credito'}`, {method: 'POST', body: JSON.stringify(body)});
     cerrarSheets(); facturasCache = []; ultimaFactura = nc; recienEmitida = true;
     go('factura/' + nc.id);
   } catch (err) { toast(err.message); if (err.status >= 502) { cerrarSheets(); go('historial'); } }
@@ -714,6 +740,7 @@ async function arrancar() {
   if (!SIMULADOR) { // versión real: sin clientes de ejemplo ni "reiniciar"
     $$('.demo, #btnReiniciar').forEach(e => e.style.display = 'none');
     $('#lnkArca').style.display = '';
+    $('#btnOlvide').style.display = '';
     if (accesoOk) {
       try {
         params = params || await api('/parametros');

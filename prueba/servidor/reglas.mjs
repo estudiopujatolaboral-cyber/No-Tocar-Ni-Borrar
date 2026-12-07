@@ -7,10 +7,15 @@ export const TIPOS_CBTE = {
   3: { letra: 'A', nombre: 'Nota de Crédito A', cod: '003', clase: 'nc' },
   8: { letra: 'B', nombre: 'Nota de Crédito B', cod: '008', clase: 'nc' },
   13: { letra: 'C', nombre: 'Nota de Crédito C', cod: '013', clase: 'nc' },
+  2: { letra: 'A', nombre: 'Nota de Débito A', cod: '002', clase: 'nd' },
+  7: { letra: 'B', nombre: 'Nota de Débito B', cod: '007', clase: 'nd' },
+  12: { letra: 'C', nombre: 'Nota de Débito C', cod: '012', clase: 'nd' },
 };
-// Nota de crédito que corresponde a cada factura (misma letra)
+// Nota de crédito y de débito que corresponden a cada factura (misma letra)
 export const NC_DE = { 1: 3, 6: 8, 11: 13 };
+export const ND_DE = { 1: 2, 6: 7, 11: 12 };
 export const TIPOS_NC = [3, 8, 13];
+export const TIPOS_ND = [2, 7, 12];
 export const MONOTRIBUTO = 'Responsable Monotributo';
 // Qué facturas emite cada condición frente al IVA del cliente
 export const EMISORES = {
@@ -173,7 +178,7 @@ export function prepararNotaCredito(c, fac, d, saldo) {
   const alicuota = fac.alicuota_id, total = Number(fac.importe_total);
   let imp;
   if (d.anular) {
-    if (saldo < total - 0.009) { // ya tenía un descuento: se anula lo que queda
+    if (Math.abs(saldo - total) > 0.009) { // ya tenía notas de crédito o débito: se anula lo que queda
       imp = calcularImportes(tipoFac === 1 ? 6 : tipoFac, saldo, alicuota);
     } else imp = { importe_neto: Number(fac.importe_neto), importe_iva: Number(fac.importe_iva), importe_total: total, alicuota_id: alicuota };
   } else {
@@ -188,12 +193,32 @@ export function prepararNotaCredito(c, fac, d, saldo) {
   const letra = TIPOS_CBTE[tipo].letra, nro = numeroTxt(fac.punto_venta, fac.numero);
   const detalle = String(d.detalle || '').trim().slice(0, 500)
     || (d.anular ? `Anulación de la Factura ${letra} N° ${nro}` : `Descuento sobre la Factura ${letra} N° ${nro}`);
+  return armarNota(c, fac, tipo, imp, detalle);
+}
+
+/* Nota de débito sobre una factura autorizada: suma un importe (intereses, recargos, diferencias de precio).
+   El importe se carga igual que en la factura: en la A sin IVA; en la B y la C, el total. */
+export function prepararNotaDebito(c, fac, d) {
+  if (c.activo === false) throw new ErrorHttp(409, `${c.razon_social} está dado de baja: reactivalo para poder hacer notas de débito`);
+  const tipoFac = fac.tipo_cbte, tipo = ND_DE[tipoFac];
+  if (!tipo) throw new ErrorHttp(422, 'Solo se puede hacer una nota de débito sobre una factura');
+  if (fac.estado !== 'autorizada') throw new ErrorHttp(409, 'La factura no está autorizada por ARCA');
+  const monto = Number(d.importe);
+  if (!(monto > 0) || monto > 1e12) throw new ErrorHttp(422, 'El importe de la nota de débito debe ser mayor a cero');
+  const imp = calcularImportes(tipoFac, monto, fac.alicuota_id);
+  const nro = numeroTxt(fac.punto_venta, fac.numero);
+  const detalle = String(d.detalle || '').trim().slice(0, 500) || `Recargo sobre la Factura ${TIPOS_CBTE[tipo].letra} N° ${nro}`;
+  return armarNota(c, fac, tipo, imp, detalle);
+}
+
+// Nota de crédito o débito: mismos datos del receptor que la factura y la factura como comprobante asociado
+function armarNota(c, fac, tipo, imp, detalle) {
   return {
     cuit: c.cuit, tipo_cbte: tipo, punto_venta: fac.punto_venta, fecha: hoy(), concepto: fac.concepto,
     doc_tipo: fac.doc_tipo, doc_nro: fac.doc_nro, receptor_nombre: fac.receptor_nombre, receptor_domicilio: fac.receptor_domicilio || '',
     condicion_iva_receptor_id: fac.condicion_iva_receptor_id, detalle, ...imp, condicion_venta: fac.condicion_venta,
     // Comprobante asociado (ARCA lo exige en las notas de crédito) y período de la factura original
-    asociado: { tipo: tipoFac, punto_venta: fac.punto_venta, numero: fac.numero, fecha: fac.fecha, cuit: c.cuit, id: fac.id },
+    asociado: { tipo: fac.tipo_cbte, punto_venta: fac.punto_venta, numero: fac.numero, fecha: fac.fecha, cuit: c.cuit, id: fac.id },
   };
 }
 

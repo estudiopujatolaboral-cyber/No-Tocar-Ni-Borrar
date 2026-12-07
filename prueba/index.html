@@ -69,6 +69,7 @@
           <label for="lCuit">CUIT del cliente</label><input id="lCuit" inputmode="numeric" autocomplete="username" placeholder="20-12345678-9" required>
           <label for="lPw">Contraseña</label><input id="lPw" type="password" autocomplete="current-password" required>
           <button class="btn bloque" type="submit">Ingresar a facturar</button>
+          <button class="reset" type="button" id="btnOlvide" style="display:none;margin-top:10px">¿Olvidaste la contraseña del cliente?</button>
           <div class="gestion">
             <p class="gestion-tit">Clientes</p>
             <button class="btn sec" type="button" id="btnAgregar">+ Agregar cliente</button>
@@ -161,6 +162,7 @@
           <button class="btn wa" type="button" id="btnCompartir">Compartir PDF</button>
           <button class="btn sec" type="button" id="btnVerPdf">Ver / descargar PDF</button>
           <button class="btn sec" type="button" id="btnNc" hidden>Hacer nota de crédito</button>
+          <button class="btn sec" type="button" id="btnNd" hidden>Hacer nota de débito</button>
           <a class="btn sec" href="#nueva">Emitir otra factura</a>
           <a class="btn sec" href="#home">Volver al inicio</a>
         </div>
@@ -235,9 +237,9 @@
 <!-- Nota de crédito sobre la factura que se está viendo: anularla o hacer un descuento -->
 <div class="sheet" id="mNc"><div class="in">
   <form id="fNc">
-    <h3>Nota de crédito</h3>
+    <h3 id="ncTit">Nota de crédito</h3>
     <p class="mut" id="ncSobre"></p>
-    <label>¿Qué querés hacer?</label>
+    <label id="ncModoLbl">¿Qué querés hacer?</label>
     <div class="seg" id="ncModo"><button class="on" type="button" data-v="anular">Anular la factura</button><button type="button" data-v="descuento">Hacer un descuento</button></div>
     <div id="ncImpBox" hidden>
       <label for="ncImporte" id="ncImpLbl">Importe del descuento</label>
