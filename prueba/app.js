@@ -34,7 +34,7 @@ const letrasTxt = (tipos, une) => 'Factura ' + tipos.map(t => t.letra).join(une)
 let token = null, me = null, params = null, ultimaFactura = null, receptores = [], facturasCache = [];
 let recienEmitida = false;
 let accion = null, acceso = null; // "Cambiar datos" o "Dar de baja": el CUIT y la contraseña del cliente que se está modificando
-try { token = localStorage.getItem('ff_token'); } catch (e) {}
+try { localStorage.removeItem('ff_token'); token = sessionStorage.getItem('ff_token'); } catch (e) {} // al abrir la página no queda ningún cliente adentro
 
 let accesoSrv = null; // permiso que da el servidor al poner el código del estudio
 try { accesoSrv = localStorage.getItem('ff_acceso_srv') || sessionStorage.getItem('ff_acceso_srv'); } catch (e) {}
@@ -150,7 +150,7 @@ function cerrarAcceso(aviso = true) {
 $('#btnCerrarAcceso').onclick = () => cerrarAcceso();
 
 /* ---------- Ingreso con el CUIT y la contraseña del cliente ---------- */
-function guardarToken(t) { token = t; try { localStorage.setItem('ff_token', t); } catch (e) {} }
+function guardarToken(t) { token = t; try { sessionStorage.setItem('ff_token', t); } catch (e) {} }
 $('#fLogin').addEventListener('submit', async e => {
   e.preventDefault();
   const datos = JSON.stringify({usuario: $('#lCuit').value, password: $('#lPw').value});
@@ -184,7 +184,8 @@ function pintarCliente() {
 }
 
 function salir(aviso = true) {
-  token = null; me = null; try { localStorage.removeItem('ff_token'); } catch (e) {}
+  token = null; me = null; try { sessionStorage.removeItem('ff_token'); localStorage.removeItem('ff_token'); } catch (e) {}
+  $('#lCuit').value = ''; $('#lPw').value = '';
   estadoArca(); // en el ingreso la franja queda vacía
   cerrarSheets(); go('login'); if (aviso) toast('Saliste. Ingresá con otro cliente o agregá uno nuevo.');
 }
@@ -703,7 +704,17 @@ async function estadoArca() {
     if (!r.ok) { av.textContent = r.mensaje; av.hidden = false; }
   } catch (e) { t.textContent = '● Sin conexión con el servidor'; t.classList.add('sin'); }
 }
+// Verificar a mano si el cliente con el que se entró puede facturar
+async function verificarArca() {
+  cerrarSheets(); toast('Verificando con ARCA…');
+  await estadoArca();
+  toast($('.topbar-prueba').textContent.replace('● ', ''));
+}
+$('#btnVerifArca').onclick = verificarArca;
+$('#btnVerifArca2').onclick = verificarArca;
 async function arrancar() {
+  // El navegador a veces completa solo el CUIT y la contraseña guardados: el ingreso tiene que empezar vacío
+  if (!token) setTimeout(() => { if (!me) { $('#lCuit').value = ''; $('#lPw').value = ''; } }, 600);
   if (accesoOk) {
     try { params = params || await api('/parametros'); } catch (e) { if (!accesoOk) return render(); toast(e.message); }
   }
