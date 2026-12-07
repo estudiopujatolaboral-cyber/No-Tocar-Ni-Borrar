@@ -110,8 +110,8 @@ async function chequearArca(c) {
       corto = `el punto de venta ${pv} no está habilitado para Web Services`;
       mensaje = `El punto de venta ${pv} no está habilitado para Web Services en ARCA. Revisá que el cliente lo haya creado con un sistema que termine en "Web Services" (paso 2 de la guía) y que el número coincida.`;
     } else if ((e.codigos || []).some(x => x >= 600 && x <= 602) || /relaci|autoriz|representa/i.test(t)) {
-      corto = 'todavía no autorizó al estudio en ARCA';
-      mensaje = 'El cliente todavía no autorizó al estudio en ARCA (paso 1 de la guía: Administrador de Relaciones → Facturación Electrónica → Computador Fiscal facturafacil).';
+      corto = 'falta la autorización en ARCA';
+      mensaje = 'Falta la autorización en ARCA: o el cliente todavía no delegó Facturación Electrónica a la CUIT 20-46371426-7 (paso 1A de la guía), o Augusto todavía no aceptó esa delegación eligiendo el computador fiscal facturafacil. Avisale a Augusto.';
     } else { corto = 'ARCA devolvió un error'; mensaje = 'ARCA respondió: ' + t; }
     return { ok: false, corto, mensaje };
   }

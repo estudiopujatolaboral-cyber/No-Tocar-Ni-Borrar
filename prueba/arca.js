@@ -17,7 +17,7 @@ async function api(path, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   let j = null; try { j = await r.json(); } catch (e) {}
-  if (r.status === 401) { location.href = './'; throw new Error('Ingresá el código del estudio'); }
+  if (r.status === 401 && !path.startsWith('/acceso')) { pedirCodigo(); throw new Error('Ingresá el código del estudio'); }
   if (!r.ok) throw new Error(j && typeof j.detail === 'string' ? j.detail : 'Error ' + r.status);
   return j;
 }
@@ -72,13 +72,35 @@ function bloque(ent, d) {
   </section>`;
 }
 
+// Sin el código del estudio guardado en esta pestaña: se pide acá mismo (antes mandaba a la página principal)
+function pedirCodigo() {
+  acceso = null;
+  try { localStorage.removeItem('ff_acceso_srv'); sessionStorage.removeItem('ff_acceso_srv'); } catch (e) {}
+  $('#activo').textContent = '';
+  $('#cuerpo').innerHTML = `<form class="panel ent" id="fCodigo" style="max-width:460px">
+      <h2>Código del estudio</h2>
+      <label for="cod">Código de acceso</label><input id="cod" type="password" autocomplete="off" required>
+      <div class="fila"><button class="btn" type="submit">Entrar</button></div>
+      <p class="hint" id="codMsg"></p></form>`;
+  $('#cod').focus();
+  $('#fCodigo').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      const r = await api('/acceso', {codigo: $('#cod').value});
+      acceso = r.acceso;
+      try { sessionStorage.setItem('ff_acceso_srv', acceso); } catch (err) {}
+      cargar();
+    } catch (err) { $('#codMsg').textContent = err.message; $('#cod').select(); }
+  };
+}
+
 async function cargar() {
-  if (!acceso) { location.href = './'; return; }
+  if (!acceso) return pedirCodigo();
   try {
     const r = await api('/arca');
     $('#cuerpo').innerHTML = bloque('produccion', r.produccion);
     estado();
-  } catch (e) { $('#cuerpo').innerHTML = `<p class="salida mal">${esc(e.message)}</p>`; }
+  } catch (e) { if (acceso) $('#cuerpo').innerHTML = `<p class="salida mal">${esc(e.message)}</p>`; }
 }
 
 document.addEventListener('click', async e => {
