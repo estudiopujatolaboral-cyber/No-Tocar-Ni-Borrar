@@ -1,8 +1,16 @@
 window.DATOS = window.DATOS || {};
 window.DATOS["instagram"] = {
   "cuenta": "estudioquacquarini",
-  "actualizado": "2026-12-05T20:59:51Z",
+  "actualizado": "2026-12-08T02:41:48Z",
   "publicaciones": [
+    {
+      "id": "18120134516023987",
+      "fecha": "12/07/2026 13:32:15",
+      "tipo": "CAROUSEL_ALBUM",
+      "texto": "🌾 Nueva escala salarial para el peón general rural\n\nUATRE acordó con SRA, CRA, CONINAGRO y CAME los nuevos básicos para el personal rural permanente, categoría peón general, de noviembre 2026 a marzo 2027:\n\n▪️ Noviembre 2026: $1.248.298,53\n▪️ Diciembre 2026: $1.289.519,61\n▪️ Enero 2027: $1.329.441,44\n▪️ Febrero 2027: $1.366.712,50\n▪️ Marzo 2027: $1.402.579,90\n\n▪️ Para el resto de las categorías y para las diferencias de noviembre hay que esperar la escala completa.\n\nFuente: comunicado de UATRE. Pendiente de resolución de la Comisión Nacional de Trabajo Agrario y de publicación en el Boletín Oficial (Ley 26.727).\n\n¿Tenés personal rural? Escribinos por mensaje directo. @estudioquacquarini",
+      "link": "https://www.instagram.com/p/DgpivKmjTzF/",
+      "imagen": "img/instagram/18120134516023987.jpg"
+    },
     {
       "id": "17920861953264994",
       "fecha": "12/04/2026 13:05:02",
@@ -42,14 +50,6 @@ window.DATOS["instagram"] = {
       "texto": "¿Sabías que en nuestra web podés ver los vencimientos, las categorías de monotributo y los indicadores económicos? 📲 Te mostramos cómo encontrar todo en 4 pasos.\n\n👉 estudioquacquarini.com.ar",
       "link": "https://www.instagram.com/reel/DgXu1pvKOA-/",
       "imagen": "img/instagram/17985325734132886.jpg"
-    },
-    {
-      "id": "17974603631965276",
-      "fecha": "11/30/2026 15:30:02",
-      "tipo": "CAROUSEL_ALBUM",
-      "texto": "⚠️ ARCA rechaza la factura sin la condición frente al IVA del cliente\n\nDesde el martes 1° de diciembre termina la etapa de transición de la RG ARCA 5616/2024. Recordamos:\n\n▪️ Es obligatorio informar la condición frente al IVA del receptor: responsable inscripto, monotributista, exento, no alcanzado o consumidor final. Sin ese dato, ARCA no otorga el CAE y la factura no se emite.\n▪️ El rechazo llega sin código de error: dejan de usarse los códigos 10245 (CAE) y 825 (CAEA).\n▪️ En Comprobantes en línea el campo ya es obligatorio: elegí la condición correcta, según la constancia de inscripción del cliente. Si usás un sistema propio o de gestión, confirmá con tu proveedor que envíe el dato.\n▪️ Se informa la condición del cliente, no la de quien emite la factura.\n▪️ Bancos: ya facturan las comisiones y gastos a responsables inscriptos y exentos (las facturas que llegan con el resumen). Desde el 1/12 suman los intereses de préstamos (salvo descubiertos) y las operaciones con monotributistas y consumidores finales, que hasta ahora estaban exceptuadas; también se incorporan tarjetas y transferencias.\n▪️ Además: identificar al consumidor final es obligatorio desde $10.000.000 (por debajo es opcional) y desde el 1/3/2027 los no alcanzados por IVA deben emitir factura electrónica.\n\nNormativa: RG ARCA 5616/2024 · RG ARCA 5866/2026 · RG ARCA 5893/2026.\n\n¿Te rechazaron una factura? Escribinos por mensaje directo.",
-      "link": "https://www.instagram.com/p/DgXuzaAEcND/",
-      "imagen": "img/instagram/17974603631965276.jpg"
     }
   ]
 };
