@@ -1,7 +1,7 @@
 /* PDF de la factura con el mismo diseño que el comprobante de ARCA ("Comprobantes en línea"):
    A4, ORIGINAL, DUPLICADO y TRIPLICADO, importes como los muestra ARCA (1250000,00) y el QR.
    Las medidas (en mm) salen de un comprobante real de ARCA.
-   Lo usan la versión de prueba (simulador.js) y la conectada a ARCA (app.js). Necesita jsPDF y qrcode.js. */
+   Lo usa app.js. Necesita jsPDF y qrcode.js. */
 window.FacturaPdf = (function () {
   'use strict';
   const pad = (n, l) => String(n).padStart(l, '0');

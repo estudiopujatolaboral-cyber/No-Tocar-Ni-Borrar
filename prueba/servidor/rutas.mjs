@@ -1,4 +1,4 @@
-// Las direcciones /api que usa la página (las mismas que responde simulador.js)
+// Las direcciones /api que usa la página (Facturá Fácil). Dos accesos: administrador (con el código del estudio) y cliente (solo su CUIT y contraseña).
 import {
   ErrorHttp, TIPOS_CBTE, CONDICIONES_IVA_RECEPTOR, CONDICIONES_POR_LETRA, ALICUOTAS_IVA, CONDICIONES_VENTA, DOC_TIPOS, TOPE_CF,
   MONOTRIBUTO, validarCuit, aplicarDatos, prepararFactura, prepararNotaCredito, prepararNotaDebito, tiposDe, hoy, sumarDias, r2, numeroTxt, linkQr,
@@ -76,7 +76,7 @@ function facturaDict(f, c, x = { acred: {}, deb: {}, orig: {} }) {
     const o = x.orig[f.asociada_id];
     base.asociada = { id: o.id, tipo_nombre: TIPOS_CBTE[o.tipo_cbte].nombre, numero: numeroTxt(o.punto_venta, o.numero), fecha: o.fecha };
   }
-  if (f.estado === 'autorizada' && f.entorno !== 'simulado') base.qr = linkQr({ ...f, cuit: c.cuit, importe_total: num(f.importe_total) });
+  if (f.estado === 'autorizada') base.qr = linkQr({ ...f, cuit: c.cuit, importe_total: num(f.importe_total) });
   return base;
 }
 
@@ -97,8 +97,6 @@ async function estadoEstudio() {
    Al agregar o cambiar un cliente se le pregunta a ARCA el último comprobante de su punto de venta:
    si responde, la delegación al estudio y el punto de venta Web Services están bien. */
 async function chequearArca(c) {
-  const ent = arca.entorno();
-  if (ent === 'simulado') return null;
   const pv = c.punto_venta, tipo = tiposDe(c.condicion_iva)[0].id;
   const global = await estadoEstudio();
   if (!global.conectado) return { ok: false, corto: global.motivo, mensaje: `No se puede facturar: ${global.motivo}. Avisale al administrador.` };
@@ -128,7 +126,6 @@ async function verificarPendientes(cuit, filtro = {}) {
       AND ($3::int IS NULL OR (punto_venta = $3 AND tipo_cbte = $4)) AND creado < now() - interval '20 seconds' ORDER BY id LIMIT 5`,
     [cuit, ent, filtro.pv ?? null, filtro.tipo ?? null]);
   for (const f of pend) {
-    if (ent === 'simulado') { await q("UPDATE facturas SET estado = 'rechazada', observaciones = 'No se completó' WHERE id = $1", [f.id]); continue; }
     try {
       const r = await arca.consultar(cuit, f.punto_venta, f.tipo_cbte, f.numero);
       if (r && Math.abs(r.importe_total - Number(f.importe_total)) < 0.01) {
@@ -144,19 +141,14 @@ async function verificarPendientes(cuit, filtro = {}) {
 
 async function emitir(c, body, f = prepararFactura(c, body)) {
   const ent = arca.entorno();
-  if (ent !== 'simulado') {
-    await verificarPendientes(c.cuit, { pv: f.punto_venta, tipo: f.tipo_cbte });
-    const sigue = await uno("SELECT 1 FROM facturas WHERE cuit_cliente = $1 AND entorno = $2 AND estado = 'pendiente' AND punto_venta = $3 AND tipo_cbte = $4",
-      [c.cuit, ent, f.punto_venta, f.tipo_cbte]);
-    if (sigue) throw new ErrorHttp(409, 'Hay un comprobante anterior esperando respuesta de ARCA. Esperá unos segundos y probá de nuevo.');
-  }
+  await verificarPendientes(c.cuit, { pv: f.punto_venta, tipo: f.tipo_cbte });
+  const sigue = await uno("SELECT 1 FROM facturas WHERE cuit_cliente = $1 AND entorno = $2 AND estado = 'pendiente' AND punto_venta = $3 AND tipo_cbte = $4",
+    [c.cuit, ent, f.punto_venta, f.tipo_cbte]);
+  if (sigue) throw new ErrorHttp(409, 'Hay un comprobante anterior esperando respuesta de ARCA. Esperá unos segundos y probá de nuevo.');
 
   for (let intento = 0; ; intento++) {
-    // Número: en ARCA, el último autorizado + 1. En simulado, el último guardado + 1.
-    f.numero = ent === 'simulado'
-      ? +(await uno('SELECT COALESCE(MAX(numero), 0) AS n FROM facturas WHERE cuit_cliente = $1 AND entorno = $2 AND punto_venta = $3 AND tipo_cbte = $4',
-        [c.cuit, ent, f.punto_venta, f.tipo_cbte])).n + 1
-      : await arca.ultimoAutorizado(c.cuit, f.punto_venta, f.tipo_cbte) + 1;
+    // Número: el último autorizado en ARCA + 1
+    f.numero = await arca.ultimoAutorizado(c.cuit, f.punto_venta, f.tipo_cbte) + 1;
 
     const fila = await uno(`INSERT INTO facturas (cuit_cliente, entorno, tipo_cbte, punto_venta, numero, fecha, concepto, doc_tipo, doc_nro,
         receptor_nombre, receptor_domicilio, condicion_iva_receptor_id, detalle, importe_neto, importe_iva, importe_total, alicuota_id, condicion_venta, estado, asociada_id)
@@ -166,7 +158,7 @@ async function emitir(c, body, f = prepararFactura(c, body)) {
 
     let r;
     try {
-      r = ent === 'simulado' ? arca.caeSimulado(f.fecha) : await arca.solicitarCae(f);
+      r = await arca.solicitarCae(f);
     } catch (e) {
       if (e instanceof arca.ArcaSinRespuesta) {
         throw new ErrorHttp(504, 'ARCA no respondió. El comprobante quedó pendiente: en unos segundos se verifica sola en la lista de facturas. No la vuelvas a emitir.');
@@ -352,7 +344,7 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
     return q('SELECT id, doc_tipo, doc_nro, nombre, domicilio, condicion_iva_receptor_id FROM receptores WHERE cuit_cliente = $1 ORDER BY nombre', [c.cuit]);
   }
   if (path === '/api/facturas' && metodo === 'GET') {
-    if (arca.entorno() !== 'simulado') await verificarPendientes(c.cuit).catch(() => {});
+    await verificarPendientes(c.cuit).catch(() => {});
     const limite = Math.min(Math.max(+(params.get('limite') || 50), 1), 1000);
     const filas = await q('SELECT * FROM facturas WHERE cuit_cliente = $1 AND entorno = $2 ORDER BY id DESC LIMIT $3', [c.cuit, arca.entorno(), limite]);
     const x = await extrasNc(filas);

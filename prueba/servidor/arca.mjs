@@ -14,14 +14,12 @@ export class ArcaError extends Error {
 export class ArcaSinRespuesta extends Error {}
 
 const URLS = {
-  homologacion: { wsaa: 'https://wsaahomo.afip.gov.ar/ws/services/LoginCms', wsfe: 'https://wswhomo.afip.gov.ar/wsfev1/service.asmx' },
   produccion: { wsaa: 'https://wsaa.afip.gov.ar/ws/services/LoginCms', wsfe: 'https://servicios1.afip.gov.ar/wsfev1/service.asmx' },
 };
 if (process.env.ARCA_URLS_PRUEBA) Object.assign(URLS.produccion, JSON.parse(process.env.ARCA_URLS_PRUEBA)); // solo para pruebas en una PC
 
-// El estudio trabaja solo con ARCA de producción (facturas reales). Homologación y simulado eran para las pruebas.
+// El estudio trabaja solo con ARCA de producción (facturas reales).
 export const entorno = () => 'produccion';
-export async function cargarEntorno() {}
 
 /* ---------- Clave privada cifrada en la base ---------- */
 const llaveCifrado = () => {
@@ -52,7 +50,7 @@ export async function generarPedido(ent, cuit) {
   csr.setSubject([
     { name: 'countryName', value: 'AR' },
     { name: 'organizationName', value: 'Estudio Quacquarini' },
-    { name: 'commonName', value: 'facturafacil' + (ent === 'produccion' ? '' : 'homo') },
+    { name: 'commonName', value: 'facturafacil' },
     { type: '2.5.4.5', value: 'CUIT ' + cuit }, // serialNumber
   ]);
   csr.sign(claves.privateKey, forge.md.sha256.create());
@@ -248,8 +246,3 @@ export async function solicitarCae(f) {
 }
 
 // Para las pruebas sin ARCA
-export function caeSimulado(fecha) {
-  let s = '7'; for (let i = 0; i < 13; i++) s += crypto.randomInt(10);
-  const d = new Date(fecha + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 10);
-  return { cae: s, cae_vto: d.toISOString().slice(0, 10), observaciones: '' };
-}

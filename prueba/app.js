@@ -1,7 +1,8 @@
 /* Facturá Fácil — facturación electrónica del estudio, conectada a ARCA (servidor en Netlify).
-   Antes de todo pide el código de acceso del estudio, que controla el servidor.
-   La usa el personal del estudio: entra con el CUIT y la contraseña de un cliente y hace sus facturas.
-   En el ingreso, junto a "Agregar cliente", están "Cambiar datos" y "Dar de baja" (alcanza con el CUIT).
+   Al abrir hay dos accesos:
+   · Administrador: pide el código del estudio; después se entra a cualquier cliente con su CUIT y contraseña,
+     y se agregan clientes, se cambian sus datos, se los da de baja y se ve la recategorización del monotributo.
+   · Cliente: solo su CUIT y su contraseña; factura y ve sus comprobantes, sin nada de la administración.
    La baja borra al cliente si no tiene facturas; si tiene, se conservan y no se le puede facturar más.
    Cada cliente tiene las facturas que le corresponden según su condición frente al IVA:
    Responsable Inscripto (o autónomo) → A y B; Monotributista o Exento → C. */

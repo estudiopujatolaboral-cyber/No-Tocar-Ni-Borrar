@@ -1,4 +1,4 @@
-// Tablas y reglas de facturación (las mismas que usa simulador.js, para que la página se comporte igual).
+// Tablas y reglas de facturación: tipos de comprobante, condiciones frente al IVA, importes y armado de facturas y notas.
 
 export const TIPOS_CBTE = {
   1: { letra: 'A', nombre: 'Factura A', cod: '001', clase: 'factura' },

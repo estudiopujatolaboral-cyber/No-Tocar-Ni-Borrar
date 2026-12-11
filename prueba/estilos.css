@@ -57,8 +57,6 @@ main { flex: 1; width: 100%; }
 .btn.sec:hover { border-color: var(--ol); color: var(--ol-d); }
 .btn.wa { background: var(--wa); color: #fff; }
 .btn.wa:hover { background: #18804a; }
-.btn.peligro { background: var(--bad); color: #fff; }
-.btn.peligro:hover { background: #8d362e; }
 .btn.bloque { width: 100%; margin-top: 24px; }
 label { display: block; font-size: 11px; font-weight: 700; color: var(--ol-d); margin: 18px 0 7px; text-transform: uppercase; letter-spacing: .1em; }
 label.chk { display: flex; gap: 10px; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: .88rem; line-height: 1.45; color: var(--ink); }
@@ -76,16 +74,9 @@ input:focus, select:focus { border-color: transparent; }
 .vista.login { padding: 0; }
 .login-hero { background: var(--hero); color: #fff; padding: 70px 0; }
 .login-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; align-items: center; }
-.eyebrow { display: block; text-transform: uppercase; letter-spacing: .19em; color: #e4dca2; font-size: .76rem; font-weight: 700; }
-.login-intro h1 { font-size: clamp(2.6rem, 5vw, 4rem); margin: 14px 0; }
 .login-intro p { color: #ecebdf; font-size: 1.06rem; max-width: 520px; }
-.login-intro .nota-fiscal { margin-top: 26px; border-left: 2px solid var(--gold); padding-left: 14px; font-size: .92rem; color: #dcdacb; }
 .login-form { color: var(--ink); padding: 34px; max-width: 460px; width: 100%; justify-self: end; }
 .login-form h2 { font-size: 1.8rem; }
-.demo { margin-top: 16px; font-size: .82rem; text-align: center; color: var(--ol-d); background: var(--ol-l); border: 1px dashed var(--gold); border-radius: 4px; padding: 9px; }
-.demo-cuenta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 10px; width: 100%; margin-top: 7px; padding: 9px 12px; background: #fff; border: 1px solid var(--line); border-radius: 4px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
-.demo-cuenta:hover { border-color: var(--ol); }
-.demo-cuenta span { color: var(--mut); }
 
 /* Inicio */
 .saludo { margin-bottom: 22px; }
