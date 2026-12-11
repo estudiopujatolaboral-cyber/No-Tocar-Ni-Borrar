@@ -1,0 +1,47 @@
+# Publica la página web del estudio (estudioquacquarini.com.ar) en GitHub Pages.
+# Arma la página con la carpeta pagina-web/ y le suma la carpeta datos/ (que comparte con Facturá Fácil).
+# Facturá Fácil (carpeta facturar/) NO se publica acá: lo publica Netlify en facturar.estudioquacquarini.com.ar.
+# Requiere, una sola vez: GitHub → Settings → Pages → Source: "GitHub Actions".
+name: Publicar página web
+
+on:
+  push:
+    branches: [main]
+    paths: ['pagina-web/**', 'datos/**', '.github/workflows/publicar-pagina.yml']
+  workflow_run:                 # después de que "Actualizar datos" guarda datos nuevos
+    workflows: ['Actualizar datos']
+    types: [completed]
+  workflow_dispatch:            # permite publicarla a mano desde la pestaña Actions
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main               # siempre la última versión, también cuando la dispara "Actualizar datos"
+
+      - name: Armar la página (pagina-web + datos)
+        run: |
+          mkdir _sitio
+          cp -r pagina-web/. _sitio/
+          cp -r datos _sitio/datos
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _sitio
+      - id: despliegue
+        uses: actions/deploy-pages@v4

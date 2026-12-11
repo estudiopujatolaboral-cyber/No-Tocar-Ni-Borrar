@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="logo.png">
+<title>Facturá Fácil · Estudio Quacquarini</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-inner">
+    <strong>Estudio Contable José A. Quacquarini y Asoc.</strong>
+    <span class="topbar-prueba"></span>
+  </div>
+</div>
+
+<header>
+  <div class="header-inner">
+    <a class="brand" href="#home" aria-label="Facturá Fácil - Inicio">
+      <img src="logo.png" width="56" height="56" alt="Logo del Estudio José A. Quacquarini y Asoc.">
+      <span class="brand-name"><strong>Facturá Fácil</strong><span>Estudio José A. Quacquarini y Asoc.</span></span>
+    </a>
+    <nav id="nav" aria-label="Menú principal" hidden>
+      <a href="#home" data-nav="home">Inicio</a>
+      <a href="#historial" data-nav="historial">Facturas</a>
+      <a href="#nueva" data-nav="nueva" class="nav-cta">+ Nueva factura</a>
+    </nav>
+    <button class="cuenta-btn" id="usuario" type="button" data-sheet="cuenta" aria-label="Datos del cliente" hidden>
+      <img src="logo.png" alt=""><span><b id="uNombre"></b><small id="uCuit"></small></span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="vista" id="v-cargando"><div class="spin"></div></section>
+
+  <!-- Acceso del estudio: código antes de todo -->
+  <!-- Inicio: elegir cómo se entra -->
+  <section class="vista login" id="v-inicio" hidden>
+    <div class="login-hero">
+      <div class="contenedor puerta-wrap">
+        <div class="panel login-form puerta-form inicio-form">
+          <h2>Facturá Fácil</h2>
+          <p class="mut">¿Cómo querés entrar?</p>
+          <div class="pila">
+            <button class="btn bloque" type="button" id="btnModoCli">Entrar como cliente</button>
+            <button class="btn sec bloque" type="button" id="btnModoEmp">Entrar como administrador</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ingreso del cliente: solo su CUIT y su contraseña -->
+  <section class="vista login" id="v-cliente" hidden>
+    <div class="login-hero">
+      <div class="contenedor puerta-wrap">
+        <form class="panel login-form puerta-form" id="fLoginCli" autocomplete="off">
+          <h2>Ingresar</h2>
+          <p class="mut">Con tu CUIT y la contraseña que te dio el estudio.</p>
+          <label for="lcCuit">CUIT</label><input id="lcCuit" name="cuit-cli" inputmode="numeric" autocomplete="off" placeholder="20-12345678-9" required>
+          <label for="lcPw">Contraseña</label><input id="lcPw" name="clave-cli" type="password" autocomplete="new-password" required>
+          <button class="btn bloque" type="submit" id="btnLoginCli">Ingresar a facturar</button>
+          <p class="hint">¿Te olvidaste la contraseña o la querés cambiar? Pedíselo al estudio.</p>
+          <button class="reset" type="button" data-inicio>← Volver</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="vista login" id="v-puerta" hidden>
+    <div class="login-hero">
+      <div class="contenedor puerta-wrap">
+        <form class="panel login-form puerta-form" id="fPuerta">
+          <svg class="candado" viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M7 10V7a5 5 0 0 1 10 0v3M5.5 10h13a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Zm6.5 4.5v3"/></svg>
+          <h2>Acceso del estudio</h2>
+          <p class="mut">Sección de uso interno. Ingresá el código de acceso del estudio.</p>
+          <label for="pCodigo">Código de acceso</label>
+          <input id="pCodigo" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+          <label class="chk"><input type="checkbox" id="pRecordar"> Recordar en esta computadora</label>
+          <button class="btn bloque" type="submit" id="btnPuerta">Entrar</button>
+          <p class="hint" id="pMsg" role="status"></p>
+          <button class="reset" type="button" data-inicio>← Volver</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ingreso: CUIT y contraseña del cliente -->
+  <section class="vista login" id="v-login" hidden>
+    <div class="login-hero">
+      <div class="contenedor login-grid">
+        <div class="login-intro">
+          <div class="recat" id="recatPanel" hidden>
+            <div class="recat-h"><h2>Recategorización del monotributo</h2><button class="recat-act" type="button" id="btnRecatAct">Actualizar</button></div>
+            <p class="recat-sub" id="recatSub"></p>
+            <div class="recat-lista" id="recatFilas"></div>
+            <p class="recat-nota">Solo con lo facturado en Facturá Fácil (las notas de crédito restan) y las categorías vigentes de ARCA. Antes del trámite, revisar también superficie, energía y alquileres.</p>
+          </div>
+        </div>
+        <form class="panel login-form" id="fLogin" autocomplete="off">
+          <h2>Ingresar</h2>
+          <label for="lCuit">CUIT del cliente</label><input id="lCuit" name="cuit-cliente" inputmode="numeric" autocomplete="off" placeholder="20-12345678-9" required>
+          <label for="lPw">Contraseña</label><input id="lPw" name="clave-cliente" type="password" autocomplete="new-password" required>
+          <button class="btn bloque" type="submit">Ingresar a facturar</button>
+          <div class="gestion">
+            <p class="gestion-tit">Clientes</p>
+            <button class="btn sec" type="button" id="btnAgregar">+ Agregar cliente</button>
+            <div class="gestion-2">
+              <button class="btn sec" type="button" id="btnCambiar">Cambiar datos</button>
+              <button class="btn sec peligro-sec" type="button" id="btnBajaCli">Dar de baja</button>
+            </div>
+          </div>
+          <a class="reset" id="lnkCert" href="arca.html">Certificado del estudio (solo administrador)</a>
+          <button class="reset" type="button" id="btnCerrarAcceso">Cerrar el acceso del estudio en esta computadora</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Inicio del cliente -->
+  <section class="vista" id="v-home" hidden>
+    <div class="contenedor">
+      <div class="saludo"><small>Facturando para</small><h1 id="hNombre"></h1><span class="badge" id="hBadge"></span></div>
+      <p class="verif-arca"><button class="lnk" type="button" id="btnVerifArca">Verificar conexión con ARCA</button></p>
+      <div class="aviso aviso-arca" id="avisoArca" hidden></div>
+      <div class="aviso" id="aviso" hidden></div>
+      <div class="grid-2">
+        <button class="big" type="button" data-go="nueva"><span><b>Nueva factura</b><small id="bigSub">Emitila en 3 pasos</small></span><span class="plus">+</span></button>
+        <div class="card meter" id="meterCard">
+          <div class="meter-h"><span id="meterLbl">Facturado últimos 12 meses</span><b id="fact12"></b></div>
+          <div class="bar" id="barWrap"><i id="barra"></i></div>
+          <div class="meter-f" id="meterTxt"></div>
+        </div>
+      </div>
+      <div class="sect">Últimas facturas <a class="lnk" href="#historial">Ver todas</a></div>
+      <div class="card list" id="ultimas"></div>
+    </div>
+  </section>
+
+  <!-- Nueva factura -->
+  <section class="vista" id="v-nueva" hidden>
+    <div class="contenedor">
+      <div class="titulo"><a class="volver" href="#home">← Inicio</a><h1>Nueva factura <span class="letra-tit" id="nLetra"></span></h1></div>
+      <div class="panel form-factura">
+        <label>Tipo de factura</label>
+        <div class="seg" id="segTipo"></div>
+        <p class="hint" id="tipoHint"></p>
+        <p class="aviso-tipo" id="tipoAviso" role="status" hidden></p>
+        <label id="lblCli">¿A quién le factura?</label>
+        <div class="seg" id="segCli"><button class="on" type="button" data-v="cf">Consumidor final</button><button type="button" data-v="doc">Con CUIT / DNI</button></div>
+        <div id="docBox" hidden>
+          <div class="chips" id="frecuentes"></div>
+          <div class="fila-doc">
+            <div><label for="docTipo">Documento</label><select id="docTipo"><option value="80">CUIT</option><option value="96">DNI</option><option value="86">CUIL</option></select></div>
+            <div><label for="docNro">Número</label><input id="docNro" inputmode="numeric" placeholder="Número"></div>
+          </div>
+          <div class="fila-2">
+            <div><label for="recNombre">Nombre o razón social</label><input id="recNombre" placeholder="Nombre o razón social"></div>
+            <div><label for="condIva">Condición frente al IVA del receptor</label><select id="condIva"></select></div>
+          </div>
+          <label for="recDom">Domicilio del receptor (opcional)</label>
+          <input id="recDom" maxlength="120" placeholder="Ej.: Belgrano 450 - Rosario, Santa Fe">
+        </div>
+        <label for="detalle">Concepto</label>
+        <input id="detalle" placeholder="Ej.: Honorarios profesionales" maxlength="500">
+        <div class="chips" id="conceptos"></div>
+        <div class="fila-imp" id="filaImp">
+          <div><label for="importe" id="lblImporte">Importe</label><div class="importe"><span class="peso">$</span><input class="amount" id="importe" inputmode="decimal" placeholder="0" autocomplete="off"></div></div>
+          <div id="alicBox"><label for="alicuota">Alícuota de IVA</label><select id="alicuota"></select></div>
+          <div><label for="pago">Condición de venta</label><select id="pago"></select><p id="pagoHint" class="hint"></p></div>
+        </div>
+        <div class="calc" id="calc" hidden></div>
+        <div class="acciones-form">
+          <a class="btn sec" href="#home">Cancelar</a>
+          <button class="btn" type="button" id="btnEmitir">Emitir factura</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Factura -->
+  <section class="vista" id="v-factura" hidden>
+    <div class="contenedor">
+      <a class="volver" href="#historial">← Facturas</a>
+      <div class="emitida" id="okBox" hidden><div class="okc">✓</div><div><h1 id="okTit">¡Factura emitida!</h1><p class="mut">ARCA aprobó el comprobante</p></div></div>
+      <h1 class="titulo-factura" id="fTitulo"></h1>
+      <div class="factura-grid">
+        <div class="inv" id="inv"></div>
+        <div class="panel acciones-factura">
+          <button class="btn wa" type="button" id="btnCompartir">Compartir PDF</button>
+          <button class="btn sec" type="button" id="btnVerPdf">Ver / descargar PDF</button>
+          <button class="btn sec" type="button" id="btnNc" hidden>Hacer nota de crédito</button>
+          <button class="btn sec" type="button" id="btnNd" hidden>Hacer nota de débito</button>
+          <a class="btn sec" href="#nueva">Emitir otra factura</a>
+          <a class="btn sec" href="#home">Volver al inicio</a>
+        </div>
+      </div>
+
+      <!-- Mandar la factura: el original al cliente y el duplicado al estudio -->
+      <div class="panel envio">
+        <h2>Enviar la factura</h2>
+        <div class="envio-grid">
+          <section class="envio-caja">
+            <h3>Original al cliente</h3>
+            <p class="mut" id="envPara"></p>
+            <label for="envMail">Mail del cliente</label>
+            <input id="envMail" type="email" autocomplete="off" placeholder="cliente@ejemplo.com">
+            <label for="envCel">Celular del cliente (WhatsApp)</label>
+            <input id="envCel" inputmode="tel" autocomplete="off" placeholder="Ej.: 341 5123456">
+            <div class="envio-btns">
+              <button class="btn sec" type="button" id="btnMailCli">Enviar por mail</button>
+              <button class="btn wa" type="button" id="btnWaCli">Enviar por WhatsApp</button>
+            </div>
+          </section>
+          <section class="envio-caja">
+            <h3>Duplicado al estudio</h3>
+            <p class="mut">Estudio José A. Quacquarini y Asoc.</p>
+            <div class="envio-btns columna">
+              <button class="btn sec" type="button" id="btnMailEst">Por mail<small>contacto@estudioquacquarini.com.ar</small></button>
+              <button class="btn wa" type="button" id="btnWaEst">WhatsApp Estudio Pujato<small>+54 9 3464 69-7225</small></button>
+              <button class="btn wa" type="button" id="btnWaEstRos">WhatsApp Estudio Rosario<small>+54 3464 55 3622</small></button>
+            </div>
+          </section>
+        </div>
+        <p class="hint">Se descarga el PDF y se abre el mail o el WhatsApp con el mensaje listo: solo falta adjuntar el PDF y enviar. El mail y el celular del cliente salen de sus datos (se cargan en "Agregar cliente" o "Cambiar datos"); si los cambiás acá, valen solo para este envío.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Facturas del cliente -->
+  <section class="vista" id="v-historial" hidden>
+    <div class="contenedor">
+      <div class="titulo-fila">
+        <div><h1>Facturas</h1><p class="mut" id="tResumen"></p></div>
+        <a class="btn" href="#nueva">+ Nueva factura</a>
+      </div>
+      <div class="panel tabla-wrap">
+        <table class="tabla">
+          <thead><tr><th>Fecha</th><th>Comprobante</th><th>Receptor</th><th class="col-detalle">Concepto</th><th>Estado</th><th class="num">Importe</th></tr></thead>
+          <tbody id="todas"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <span>Facturá Fácil · Estudio Contable José A. Quacquarini y Asoc.</span>
+    <span><a href="https://estudioquacquarini.com.ar" target="_blank" rel="noopener">estudioquacquarini.com.ar</a></span>
+  </div>
+</footer>
+
+<!-- Datos del cliente con el que se está facturando -->
+<div class="sheet" id="cuenta"><div class="in">
+  <h3>Datos del cliente</h3>
+  <p id="cuentaTxt"></p>
+  <div class="pila">
+    <button class="btn sec" type="button" id="btnVerifArca2">Verificar conexión con ARCA</button>
+    <button class="btn" type="button" id="btnSalir">Salir / cambiar de cliente</button>
+  </div>
+  <p class="hint" id="cuentaHint">Para cambiar sus datos o darlo de baja, salí y usá los botones del ingreso, junto a "Agregar cliente".</p>
+</div></div>
+
+<!-- Nota de crédito sobre la factura que se está viendo: anularla o hacer un descuento -->
+<div class="sheet" id="mNc"><div class="in">
+  <form id="fNc">
+    <h3 id="ncTit">Nota de crédito</h3>
+    <p class="mut" id="ncSobre"></p>
+    <label id="ncModoLbl">¿Qué querés hacer?</label>
+    <div class="seg" id="ncModo"><button class="on" type="button" data-v="anular">Anular la factura</button><button type="button" data-v="descuento">Hacer un descuento</button></div>
+    <div id="ncImpBox" hidden>
+      <label for="ncImporte" id="ncImpLbl">Importe del descuento</label>
+      <div class="importe"><span class="peso">$</span><input class="amount" id="ncImporte" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+      <p class="hint" id="ncImpHint"></p>
+    </div>
+    <label for="ncDetalle">Motivo (opcional, va en el comprobante)</label>
+    <input id="ncDetalle" maxlength="500" placeholder="Ej.: Bonificación por pago anticipado">
+    <p class="hint" id="ncResumen"></p>
+    <div class="pila separada">
+      <button class="btn" type="submit" id="btnNcEmitir">Emitir nota de crédito</button>
+      <button class="btn sec" type="button" data-close>Cancelar</button>
+    </div>
+  </form>
+</div></div>
+
+<!-- Cambiar datos o dar de baja: primero se pide el CUIT y la contraseña del cliente -->
+<div class="sheet" id="acceso"><div class="in">
+  <form id="fAcceso">
+    <h3 id="accTit">Cambiar datos de un cliente</h3>
+    <p id="accTxt">Ingresá el CUIT y la contraseña del cliente.</p>
+    <label for="aCuit">CUIT del cliente</label><input id="aCuit" inputmode="numeric" autocomplete="off" placeholder="20-12345678-9" required>
+    <label for="aPw">Contraseña</label><input id="aPw" type="password" autocomplete="current-password" required>
+    <div class="pila separada">
+      <button class="btn" type="submit" id="btnAcceso">Continuar</button>
+      <button class="btn sec" type="button" data-close>Cancelar</button>
+    </div>
+  </form>
+</div></div>
+
+<!-- Agregar cliente / cambiar sus datos -->
+<div class="sheet" id="mCli"><div class="in in-ancho">
+  <form id="fCli">
+    <h3 id="mCliTit">Agregar cliente</h3>
+    <div class="grid-form">
+      <div><label for="cCuit">CUIT</label><input id="cCuit" name="cuit" inputmode="numeric" placeholder="20-12345678-9" required></div>
+      <div><label for="cNombre">Razón social / Nombre</label><input id="cNombre" name="razon_social" required></div>
+      <div class="ancho"><label for="cFant">Nombre de fantasía (opcional: va arriba de todo en la factura)</label><input id="cFant" name="nombre_fantasia" maxlength="60" placeholder="Ej.: Estudio José A. Quacquarini. Si queda vacío, va la razón social"></div>
+      <div class="ancho">
+        <label for="cCond">Condición frente al IVA (define qué facturas puede hacer)</label>
+        <select id="cCond" name="condicion_iva">
+          <option value="Responsable Monotributo">Monotributista → Factura C</option>
+          <option value="IVA Responsable Inscripto">Responsable Inscripto / autónomo → Factura A y B</option>
+          <option value="IVA Sujeto Exento">Exento → Factura C</option>
+        </select>
+      </div>
+      <div class="ancho"><label for="cDom">Domicilio comercial</label><input id="cDom" name="domicilio"></div>
+      <div><label for="cMail">Mail del cliente (le llega el original)</label><input id="cMail" name="email" type="email" maxlength="120" autocomplete="off" placeholder="cliente@ejemplo.com"></div>
+      <div><label for="cCel">Celular del cliente (WhatsApp)</label><input id="cCel" name="celular" inputmode="tel" maxlength="30" autocomplete="off" placeholder="Ej.: 341 5123456"></div>
+      <div><label for="cPv">Punto de venta (Web Services)</label><input id="cPv" name="punto_venta" type="number" min="1" required></div>
+      <div><label for="cConc">Concepto</label><select id="cConc" name="concepto"><option value="2">Servicios</option><option value="1">Productos</option><option value="3">Productos y servicios</option></select></div>
+      <div class="solo-mono"><label for="cCat">Categoría</label><input id="cCat" name="categoria" maxlength="2"></div>
+      <div class="solo-mono"><label for="cTope">Tope anual de la categoría ($)</label><input id="cTope" name="tope_anual" type="number" step="0.01" min="0"></div>
+      <div><label for="cIibb">N° de Ingresos Brutos</label><input id="cIibb" name="iibb" maxlength="30" placeholder="Número, o Exento"></div>
+      <div><label for="cIni">Inicio de actividades</label><input id="cIni" name="inicio_actividades" type="date"></div>
+      <div><label for="cPw" id="cPwLbl">Contraseña para entrar (mín. 6)</label><input id="cPw" name="password" type="password" minlength="6" autocomplete="new-password"></div>
+      <div><label for="cPw2" id="cPw2Lbl">Repetir contraseña</label><input id="cPw2" type="password" minlength="6" autocomplete="new-password"></div>
+    </div>
+    <p class="hint" id="cPwHint"></p>
+    <div class="pila separada">
+      <button class="btn" type="submit" id="btnGuardarCli">Guardar</button>
+      <button class="btn sec" type="button" data-close>Cancelar</button>
+    </div>
+  </form>
+</div></div>
+
+<div class="load" id="load"><div class="spin"></div><div id="loadTxt">Conectando con ARCA…</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="qrcode.js"></script>
+<script src="pdf.js" charset="utf-8"></script>
+<script src="app.js" charset="utf-8"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 # Lee las ultimas publicaciones de la cuenta de Instagram del estudio (@estudioquacquarini) desde el feed JSON
 # de Behold (behold.so), que esta conectado a la cuenta y se encarga de renovar el permiso de Instagram,
 # y las guarda en datos/instagram.json (lo usa novedades.html).
-# Las fotos se descargan a img/instagram/ (de los videos se guarda la portada) para no depender de Behold
+# Las fotos se descargan a pagina-web/img/instagram/ (de los videos se guarda la portada) para no depender de Behold
 # al mostrar la pagina, y se borran las de publicaciones que ya no se muestran.
 # Si el feed falla, el archivo queda como estaba y la pagina sigue mostrando las ultimas publicaciones guardadas.
 # Lo ejecuta todos los dias la tarea .github/workflows/actualizar-datos.yml.
@@ -9,7 +9,7 @@ param([int]$cantidad = 12)
 $ErrorActionPreference = 'Stop'
 $feed = 'https://feeds.behold.so/y1RdhwW9tG4xnsvtQg3T'
 $raiz = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$carpetaImg = Join-Path $raiz 'img/instagram'
+$carpetaImg = Join-Path $raiz 'pagina-web/img/instagram'
 New-Item -ItemType Directory -Force $carpetaImg | Out-Null
 
 $bytes = (Invoke-WebRequest $feed -UseBasicParsing -TimeoutSec 60).RawContentStream.ToArray()

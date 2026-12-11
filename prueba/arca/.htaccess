@@ -1,0 +1,4 @@
+# Solo se puede abrir prueba.php desde el navegador; el resto de los archivos queda bloqueado
+<FilesMatch "^(?!prueba\.php$).*$">
+    Require all denied
+</FilesMatch>
