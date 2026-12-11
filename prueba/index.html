@@ -37,6 +37,39 @@
   <section class="vista" id="v-cargando"><div class="spin"></div></section>
 
   <!-- Acceso del estudio: código antes de todo -->
+  <!-- Inicio: elegir cómo se entra -->
+  <section class="vista login" id="v-inicio" hidden>
+    <div class="login-hero">
+      <div class="contenedor puerta-wrap">
+        <div class="panel login-form puerta-form inicio-form">
+          <h2>Facturá Fácil</h2>
+          <p class="mut">¿Cómo querés entrar?</p>
+          <div class="pila">
+            <button class="btn bloque" type="button" id="btnModoCli">Entrar como cliente</button>
+            <button class="btn sec bloque" type="button" id="btnModoEmp">Entrar como empleado del estudio</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ingreso del cliente: solo su CUIT y su contraseña -->
+  <section class="vista login" id="v-cliente" hidden>
+    <div class="login-hero">
+      <div class="contenedor puerta-wrap">
+        <form class="panel login-form puerta-form" id="fLoginCli" autocomplete="off">
+          <h2>Ingresar</h2>
+          <p class="mut">Con tu CUIT y la contraseña que te dio el estudio.</p>
+          <label for="lcCuit">CUIT</label><input id="lcCuit" name="cuit-cli" inputmode="numeric" autocomplete="off" placeholder="20-12345678-9" required>
+          <label for="lcPw">Contraseña</label><input id="lcPw" name="clave-cli" type="password" autocomplete="new-password" required>
+          <button class="btn bloque" type="submit" id="btnLoginCli">Ingresar a facturar</button>
+          <p class="hint">¿Te olvidaste la contraseña? Pedile una nueva al estudio.</p>
+          <button class="reset" type="button" data-inicio>← Volver</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
   <section class="vista login" id="v-puerta" hidden>
     <div class="login-hero">
       <div class="contenedor puerta-wrap">
@@ -49,6 +82,7 @@
           <label class="chk"><input type="checkbox" id="pRecordar"> Recordar en esta computadora</label>
           <button class="btn bloque" type="submit" id="btnPuerta">Entrar</button>
           <p class="hint" id="pMsg" role="status"></p>
+          <button class="reset" type="button" data-inicio>← Volver</button>
         </form>
       </div>
     </div>
@@ -226,9 +260,24 @@
   <p id="cuentaTxt"></p>
   <div class="pila">
     <button class="btn sec" type="button" id="btnVerifArca2">Verificar conexión con ARCA</button>
+    <button class="btn sec" type="button" id="btnMiClave" data-sheet="mClave" hidden>Cambiar mi contraseña</button>
     <button class="btn" type="button" id="btnSalir">Salir / cambiar de cliente</button>
   </div>
-  <p class="hint">Para cambiar sus datos o darlo de baja, salí y usá los botones del ingreso, junto a "Agregar cliente".</p>
+  <p class="hint" id="cuentaHint">Para cambiar sus datos o darlo de baja, salí y usá los botones del ingreso, junto a "Agregar cliente".</p>
+</div></div>
+
+<!-- El cliente cambia su contraseña -->
+<div class="sheet" id="mClave"><div class="in">
+  <form id="fClave" autocomplete="off">
+    <h3>Cambiar mi contraseña</h3>
+    <label for="clActual">Contraseña actual</label><input id="clActual" type="password" autocomplete="new-password" required>
+    <label for="clNueva">Contraseña nueva (mínimo 6 caracteres)</label><input id="clNueva" type="password" autocomplete="new-password" minlength="6" required>
+    <label for="clRepite">Repetí la contraseña nueva</label><input id="clRepite" type="password" autocomplete="new-password" minlength="6" required>
+    <div class="pila separada">
+      <button class="btn" type="submit" id="btnClave">Guardar</button>
+      <button class="btn sec" type="button" data-close>Cancelar</button>
+    </div>
+  </form>
 </div></div>
 
 <!-- Nota de crédito sobre la factura que se está viendo: anularla o hacer un descuento -->

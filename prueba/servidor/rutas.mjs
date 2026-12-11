@@ -4,7 +4,7 @@ import {
   MONOTRIBUTO, validarCuit, aplicarDatos, prepararFactura, prepararNotaCredito, prepararNotaDebito, tiposDe, hoy, sumarDias, r2, numeroTxt, linkQr,
 } from './reglas.mjs';
 import { q, uno } from './db.mjs';
-import { validarAcceso, leer, hashClave, claveOk, abrirSesion } from './sesion.mjs';
+import { validarAcceso, leer, hashClave, claveOk, abrirSesion, frenoLogin } from './sesion.mjs';
 import * as arca from './arca.mjs';
 import { recategorizacion, recategorizacionTodos } from './monotributo.mjs';
 
@@ -200,14 +200,41 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
   if (path === '/api/acceso' && metodo === 'POST') {
     return { acceso: await validarAcceso(body.codigo, !!body.recordar, ip || 'sin-ip') };
   }
-  // Todo lo demás necesita el código del estudio
-  if (!leer(h('X-Acceso'), 'acceso')) throw new ErrorHttp(401, 'acceso');
-
+  const esEstudio = !!leer(h('X-Acceso'), 'acceso'); // entró un empleado con el código del estudio
   const credenciales = async (cuit = body.usuario) => {
     const c = await uno('SELECT * FROM clientes WHERE cuit = $1', [String(cuit || '').replace(/\D/g, '')]);
     if (!c || !claveOk(body.password, c.password_hash)) throw new ErrorHttp(401, 'CUIT o contraseña incorrectos');
     return c;
   };
+
+  // Ingreso con el CUIT y la contraseña: lo usan los empleados (con el código) y los clientes (sin el código)
+  if (path === '/api/auth/login' && metodo === 'POST') {
+    if (esEstudio) {
+      const c = await credenciales();
+      if (!c.activo) throw new ErrorHttp(403, `${c.razon_social} está dado de baja`);
+      return abrirSesion(c, 'estudio');
+    }
+    const freno = await frenoLogin(ip || 'sin-ip');
+    let c;
+    try { c = await credenciales(); } catch (e) { await freno.fallo(); throw e; }
+    await freno.ok();
+    if (!c.activo) throw new ErrorHttp(401, 'Tu cuenta está dada de baja. Comunicate con el estudio.');
+    return abrirSesion(c, 'cliente');
+  }
+  // Listas para armar los comprobantes: no tienen datos de nadie
+  if (path === '/api/parametros') {
+    return {
+      condiciones_venta: CONDICIONES_VENTA,
+      condiciones_iva_receptor: Object.entries(CONDICIONES_IVA_RECEPTOR).map(([id, nombre]) => ({ id: +id, nombre })),
+      condiciones_por_letra: CONDICIONES_POR_LETRA, alicuotas_iva: ALICUOTAS_IVA,
+      doc_tipos: Object.entries(DOC_TIPOS).map(([id, nombre]) => ({ id: +id, nombre })),
+      tope_consumidor_final: TOPE_CF, entorno: arca.entorno(),
+    };
+  }
+  // Lo del estudio (clientes, recategorización, certificado) necesita el código del estudio.
+  // Lo de la sesión de un cliente (sus facturas) solo necesita la sesión.
+  const esSesion = /^\/api\/(me|me\/.*|receptores|facturas|facturas\/.*)$/.test(path);
+  if (!esEstudio && !esSesion) throw new ErrorHttp(401, 'acceso');
   // Cambiar datos y dar de baja: alcanza con el CUIT, porque para llegar acá ya se puso el código del estudio
   const porCuit = async cuit => {
     const c = await uno('SELECT * FROM clientes WHERE cuit = $1', [String(cuit || '').replace(/\D/g, '')]);
@@ -215,11 +242,6 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
     return c;
   };
 
-  if (path === '/api/auth/login' && metodo === 'POST') {
-    const c = await credenciales();
-    if (!c.activo) throw new ErrorHttp(403, `${c.razon_social} está dado de baja`);
-    return abrirSesion(c);
-  }
   if (path === '/api/auth/reactivar' && metodo === 'POST') {
     const c = await credenciales();
     if (c.activo) throw new ErrorHttp(409, 'El cliente ya está activo');
@@ -283,15 +305,6 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
     await q('UPDATE clientes SET activo = false, baja_en = now(), pw_version = pw_version + 1 WHERE cuit = $1', [c.cuit]);
     return { eliminado: false, nombre: c.razon_social, facturas: n };
   }
-  if (path === '/api/parametros') {
-    return {
-      condiciones_venta: CONDICIONES_VENTA,
-      condiciones_iva_receptor: Object.entries(CONDICIONES_IVA_RECEPTOR).map(([id, nombre]) => ({ id: +id, nombre })),
-      condiciones_por_letra: CONDICIONES_POR_LETRA, alicuotas_iva: ALICUOTAS_IVA,
-      doc_tipos: Object.entries(DOC_TIPOS).map(([id, nombre]) => ({ id: +id, nombre })),
-      tope_consumidor_final: TOPE_CF, entorno: arca.entorno(),
-    };
-  }
 
   /* ---- Conexión con ARCA (certificado del estudio) ---- */
   if (path === '/api/arca' && metodo === 'GET') {
@@ -333,7 +346,15 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
   if (!c || c.pw_version !== s.v) throw new ErrorHttp(401, 'Sesión inválida');
   if (!c.activo) throw new ErrorHttp(401, `${c.razon_social} está dado de baja`);
 
-  if (path === '/api/me' && metodo === 'GET') return clienteDict(c);
+  if (path === '/api/me' && metodo === 'GET') return { ...(await clienteDict(c)), modo: s.m || 'estudio' };
+  // El cliente cambia su propia contraseña (pide la actual); las otras sesiones de ese cliente se cierran
+  if (path === '/api/me/clave' && metodo === 'POST') {
+    if (!claveOk(body.actual, c.password_hash)) throw new ErrorHttp(422, 'La contraseña actual no es correcta');
+    const nueva = String(body.nueva || '');
+    if (nueva.length < 6) throw new ErrorHttp(422, 'La contraseña nueva tiene que tener al menos 6 caracteres');
+    const act = await uno('UPDATE clientes SET password_hash = $2, pw_version = pw_version + 1 WHERE cuit = $1 RETURNING *', [c.cuit, hashClave(nueva)]);
+    return abrirSesion(act, s.m || 'estudio');
+  }
   if (path === '/api/me/arca' && metodo === 'GET') return chequearArca(c);
   if (path === '/api/receptores' && metodo === 'GET') {
     return q('SELECT id, doc_tipo, doc_nro, nombre, domicilio, condicion_iva_receptor_id FROM receptores WHERE cuit_cliente = $1 ORDER BY nombre', [c.cuit]);

@@ -210,7 +210,7 @@ input:focus, select:focus { border-color: transparent; }
 .pw-ver:hover, .pw-ver[aria-pressed="true"] { color: var(--ol-d); }
 
 /* Acceso del estudio (código antes de todo) */
-#v-puerta .login-hero { min-height: calc(100vh - 210px); display: flex; align-items: center; }
+#v-puerta .login-hero, #v-inicio .login-hero, #v-cliente .login-hero { min-height: calc(100vh - 210px); display: flex; align-items: center; }
 .puerta-wrap { display: flex; justify-content: center; width: 100%; }
 .puerta-form { justify-self: auto; max-width: 420px; }
 .puerta-form .candado { display: block; color: var(--ol); margin-bottom: 10px; }
@@ -327,3 +327,8 @@ footer a:hover { text-decoration: underline; }
 .recat-av button { background: var(--gold); color: #2e3023; border: 0; border-radius: 4px; padding: 6px 12px; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .recat-av button:hover { background: var(--gold-h); }
 .login-intro .recat-nota { font-size: .78rem; color: #b9b7a6; margin-top: 12px; }
+
+/* Inicio: entrar como cliente o como empleado */
+.inicio-form h2 { font: 700 1.9rem Georgia, serif; }
+.inicio-form .pila { margin-top: 18px; }
+.puerta-form .reset { display: block; margin: 14px auto 0; }

@@ -38,6 +38,11 @@ try { localStorage.removeItem('ff_token'); token = sessionStorage.getItem('ff_to
 
 let accesoSrv = null; // permiso que da el servidor al poner el código del estudio
 try { accesoSrv = localStorage.getItem('ff_acceso_srv') || sessionStorage.getItem('ff_acceso_srv'); } catch (e) {}
+// Cómo se entró: 'empleado' (con el código del estudio, ve todo) o 'cliente' (solo su CUIT y contraseña, solo factura)
+let modoIngreso = null;
+try { modoIngreso = sessionStorage.getItem('ff_modo'); } catch (e) {}
+if (accesoSrv) modoIngreso = 'empleado'; else if (modoIngreso !== 'cliente') modoIngreso = null;
+function elegirModo(m) { modoIngreso = m; try { m ? sessionStorage.setItem('ff_modo', m) : sessionStorage.removeItem('ff_modo'); } catch (e) {} }
 
 async function api(path, opts = {}) {
   const pedido = {
@@ -51,7 +56,10 @@ async function api(path, opts = {}) {
   let j = null;
   if (!opts.raw) { try { j = await r.json(); } catch (e) {} }
   // Venció el permiso del código del estudio: se vuelve a pedir
-  if (r.status === 401 && j && j.detail === 'acceso') { cerrarAcceso(false); throw new Error('Volvé a ingresar el código del estudio.'); }
+  if (r.status === 401 && j && j.detail === 'acceso') {
+    if (modoIngreso === 'cliente') { salir(false); throw new Error('La sesión venció. Ingresá de nuevo.'); }
+    cerrarAcceso(false); throw new Error('Volvé a ingresar el código del estudio.');
+  }
   // En el ingreso y en los clientes, 401 es CUIT o contraseña mal escritos; en lo demás, que venció la sesión
   const publica = path.startsWith('/auth/') || path.startsWith('/clientes') || path.startsWith('/acceso');
   if (r.status === 401 && !publica) { salir(false); throw new Error('La sesión venció. Ingresá de nuevo.'); }
@@ -114,10 +122,14 @@ function mostrar(vista) {
 function render() {
   const [vista, arg] = location.hash.slice(1).split('/');
   cerrarSheets(); ocultarClaves();
-  $('#nav').hidden = !me || !accesoOk;
-  $('#usuario').hidden = !me || !accesoOk;
-  if (!accesoOk) { mostrar('puerta'); $('#pCodigo').focus(); return; }
-  if (!me) { mostrar('login'); cargarRecat(true); return; }
+  $('#nav').hidden = !me;
+  $('#usuario').hidden = !me;
+  if (!me) {
+    if (modoIngreso === 'cliente') { mostrar('cliente'); $('#lcCuit').focus(); return; }
+    if (modoIngreso !== 'empleado') return mostrar('inicio');
+    if (!accesoOk) { mostrar('puerta'); $('#pCodigo').focus(); return; }
+    mostrar('login'); cargarRecat(true); return;
+  }
   if (vista === 'nueva') { mostrar('nueva'); prepararNueva(); }
   else if (vista === 'historial') { mostrar('historial'); cargarHistorial(); }
   else if (vista === 'factura') verFactura(arg);
@@ -145,8 +157,12 @@ $('#fPuerta').addEventListener('submit', async e => {
 // Para una computadora compartida: vuelve a pedir el código
 function cerrarAcceso(aviso = true) {
   try { ['ff_acceso', 'ff_acceso_srv'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (e) {}
-  accesoOk = false; accesoSrv = null; salir(false); if (aviso) toast('Se cerró el acceso en esta computadora');
+  accesoOk = false; accesoSrv = null; elegirModo(null); salir(false); if (aviso) toast('Se cerró el acceso en esta computadora');
 }
+// Inicio: entrar como cliente o como empleado
+$('#btnModoCli').onclick = () => { elegirModo('cliente'); render(); };
+$('#btnModoEmp').onclick = () => { elegirModo('empleado'); render(); };
+$$('[data-inicio]').forEach(b => b.onclick = () => { elegirModo(null); $('#fLoginCli').reset(); $('#pCodigo').value = ''; render(); });
 $('#btnCerrarAcceso').onclick = () => cerrarAcceso();
 
 /* ---------- Ingreso con el CUIT y la contraseña del cliente ---------- */
@@ -167,8 +183,25 @@ $('#fLogin').addEventListener('submit', async e => {
   try { await entrar(); } catch (err) { toast(err.message); }
 });
 
+// Ingreso del cliente: su CUIT y su contraseña, sin el código del estudio
+$('#fLoginCli').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('#btnLoginCli').disabled = true;
+  try {
+    guardarToken((await api('/auth/login', {method: 'POST', body: JSON.stringify({usuario: $('#lcCuit').value, password: $('#lcPw').value})})).token);
+    $('#lcPw').value = '';
+    params = params || await api('/parametros');
+    await entrar();
+  } catch (err) { toast(err.message); }
+  finally { $('#btnLoginCli').disabled = false; }
+});
+
 async function entrar() {
   me = await api('/me');
+  const esCliente = me.modo === 'cliente';
+  $('#btnMiClave').hidden = !esCliente;
+  $('#cuentaHint').hidden = esCliente;
+  $('#btnSalir').textContent = esCliente ? 'Salir' : 'Salir / cambiar de cliente';
   pintarCliente();
   estadoArca();
   const ruta = location.hash.slice(1);
@@ -185,9 +218,10 @@ function pintarCliente() {
 
 function salir(aviso = true) {
   token = null; me = null; try { sessionStorage.removeItem('ff_token'); localStorage.removeItem('ff_token'); } catch (e) {}
-  $('#lCuit').value = ''; $('#lPw').value = '';
+  $('#lCuit').value = ''; $('#lPw').value = ''; $('#lcCuit').value = ''; $('#lcPw').value = '';
   estadoArca(); // en el ingreso la franja queda vacía
-  cerrarSheets(); go('login'); if (aviso) toast('Saliste. Ingresá con otro cliente o agregá uno nuevo.');
+  cerrarSheets(); go('login');
+  if (aviso) toast(modoIngreso === 'cliente' ? 'Saliste de tu cuenta.' : 'Saliste. Ingresá con otro cliente o agregá uno nuevo.');
 }
 $('#btnSalir').onclick = () => salir();
 
@@ -343,7 +377,7 @@ function pintarMedidor() {
     $('#meterLbl').textContent = 'Facturado últimos 12 meses';
     $('#fact12').textContent = fmt(me.facturado_12m);
     $('#meterTxt').textContent = me.condicion_iva === 'Responsable Monotributo'
-      ? 'Falta cargar el tope de su categoría: salí y usá "Cambiar datos" en el ingreso.'
+      ? (me.modo === 'cliente' ? 'Falta cargar tu categoría del monotributo: avisale al estudio.' : 'Falta cargar su categoría: salí y usá "Cambiar datos" en el ingreso.')
       : 'Por ser exento, sus facturas C no llevan IVA.';
   }
 }
@@ -715,10 +749,10 @@ $('#btnVerifArca2').onclick = verificarArca;
 async function arrancar() {
   // El navegador a veces completa solo el CUIT y la contraseña guardados: el ingreso tiene que empezar vacío
   if (!token) setTimeout(() => { if (!me) { $('#lCuit').value = ''; $('#lPw').value = ''; } }, 600);
-  if (accesoOk) {
-    try { params = params || await api('/parametros'); } catch (e) { if (!accesoOk) return render(); toast(e.message); }
+  if (accesoOk || (modoIngreso === 'cliente' && token)) {
+    try { params = params || await api('/parametros'); } catch (e) { if (!accesoOk && modoIngreso !== 'cliente') return render(); toast(e.message); }
   }
-  if (accesoOk && token) { try { await entrar(); return; } catch (e) { /* sesión vencida o cliente dado de baja: se muestra el ingreso */ } }
+  if (token && (accesoOk || modoIngreso === 'cliente')) { try { await entrar(); return; } catch (e) { /* sesión vencida o cliente dado de baja: se muestra el ingreso */ } }
   render();
 }
 arrancar();
@@ -780,3 +814,16 @@ $('#recatFilas').addEventListener('click', e => {
   a.click();
 });
 $('#btnRecatAct').onclick = () => cargarRecat(true);
+
+
+/* ---------- El cliente cambia su contraseña ---------- */
+$('#fClave').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('#clNueva').value !== $('#clRepite').value) { $('#clRepite').focus(); return toast('Las dos contraseñas nuevas no coinciden'); }
+  $('#btnClave').disabled = true;
+  try {
+    const r = await api('/me/clave', {method: 'POST', body: JSON.stringify({actual: $('#clActual').value, nueva: $('#clNueva').value})});
+    guardarToken(r.token); $('#fClave').reset(); cerrarSheets(); toast('Listo: tu contraseña quedó cambiada');
+  } catch (err) { toast(err.message); }
+  finally { $('#btnClave').disabled = false; }
+});
