@@ -199,7 +199,6 @@ $('#fLoginCli').addEventListener('submit', async e => {
 async function entrar() {
   me = await api('/me');
   const esCliente = me.modo === 'cliente';
-  $('#btnMiClave').hidden = !esCliente;
   $('#cuentaHint').hidden = esCliente;
   $('#btnSalir').textContent = esCliente ? 'Salir' : 'Salir / cambiar de cliente';
   pintarCliente();
@@ -814,16 +813,3 @@ $('#recatFilas').addEventListener('click', e => {
   a.click();
 });
 $('#btnRecatAct').onclick = () => cargarRecat(true);
-
-
-/* ---------- El cliente cambia su contraseña ---------- */
-$('#fClave').addEventListener('submit', async e => {
-  e.preventDefault();
-  if ($('#clNueva').value !== $('#clRepite').value) { $('#clRepite').focus(); return toast('Las dos contraseñas nuevas no coinciden'); }
-  $('#btnClave').disabled = true;
-  try {
-    const r = await api('/me/clave', {method: 'POST', body: JSON.stringify({actual: $('#clActual').value, nueva: $('#clNueva').value})});
-    guardarToken(r.token); $('#fClave').reset(); cerrarSheets(); toast('Listo: tu contraseña quedó cambiada');
-  } catch (err) { toast(err.message); }
-  finally { $('#btnClave').disabled = false; }
-});

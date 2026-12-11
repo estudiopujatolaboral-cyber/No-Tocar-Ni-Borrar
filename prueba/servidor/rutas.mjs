@@ -347,14 +347,6 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
   if (!c.activo) throw new ErrorHttp(401, `${c.razon_social} está dado de baja`);
 
   if (path === '/api/me' && metodo === 'GET') return { ...(await clienteDict(c)), modo: s.m || 'estudio' };
-  // El cliente cambia su propia contraseña (pide la actual); las otras sesiones de ese cliente se cierran
-  if (path === '/api/me/clave' && metodo === 'POST') {
-    if (!claveOk(body.actual, c.password_hash)) throw new ErrorHttp(422, 'La contraseña actual no es correcta');
-    const nueva = String(body.nueva || '');
-    if (nueva.length < 6) throw new ErrorHttp(422, 'La contraseña nueva tiene que tener al menos 6 caracteres');
-    const act = await uno('UPDATE clientes SET password_hash = $2, pw_version = pw_version + 1 WHERE cuit = $1 RETURNING *', [c.cuit, hashClave(nueva)]);
-    return abrirSesion(act, s.m || 'estudio');
-  }
   if (path === '/api/me/arca' && metodo === 'GET') return chequearArca(c);
   if (path === '/api/receptores' && metodo === 'GET') {
     return q('SELECT id, doc_tipo, doc_nro, nombre, domicilio, condicion_iva_receptor_id FROM receptores WHERE cuit_cliente = $1 ORDER BY nombre', [c.cuit]);
