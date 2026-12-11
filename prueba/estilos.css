@@ -307,13 +307,13 @@ footer a:hover { text-decoration: underline; }
 
 /* Recategorización del monotributo (en el bloque oscuro del ingreso) */
 .login-grid { align-items: start; }
-.recat { margin-top: 34px; max-width: 560px; }
+.recat { max-width: 560px; }
 .recat-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .recat-h h2 { margin: 0; font: 700 1.25rem Georgia, serif; color: #fff; }
 .recat-act { background: none; border: 1px solid rgba(255,255,255,.3); color: #e4dca2; border-radius: 4px; padding: 5px 10px; font: inherit; font-size: .8rem; cursor: pointer; }
 .recat-act:hover { border-color: #e4dca2; }
 .login-intro .recat-sub { font-size: .86rem; color: #cfcdbd; margin: 6px 0 14px; }
-.recat-lista { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; padding-right: 4px; }
+.recat-lista { display: flex; flex-direction: column; gap: 8px; max-height: 470px; overflow-y: auto; padding-right: 4px; }
 .recat-fila { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 6px; padding: 12px 14px; }
 .recat-fila-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .recat-fila-h b { color: #fff; font-size: .95rem; }
