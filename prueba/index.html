@@ -63,6 +63,12 @@
           <h1>Facturá Fácil</h1>
           <p>Ingresá con el CUIT y la contraseña del cliente para hacer sus facturas. Según su condición frente al IVA aparecen las que le corresponden.</p>
           <p class="nota-fiscal">Responsable Inscripto o autónomo: Factura A y B · Monotributista o Exento: Factura C. Debajo del ingreso se agregan clientes, se cambian sus datos o se los da de baja.</p>
+          <div class="recat" id="recatPanel" hidden>
+            <div class="recat-h"><h2>Recategorización del monotributo</h2><button class="recat-act" type="button" id="btnRecatAct">Actualizar</button></div>
+            <p class="recat-sub" id="recatSub"></p>
+            <div class="recat-lista" id="recatFilas"></div>
+            <p class="recat-nota">Solo con lo facturado en Facturá Fácil (las notas de crédito restan) y las categorías vigentes de ARCA. Antes del trámite, revisar también superficie, energía y alquileres.</p>
+          </div>
         </div>
         <form class="panel login-form" id="fLogin" autocomplete="off">
           <h2>Ingresar</h2>
@@ -80,17 +86,6 @@
           <a class="reset" id="lnkCert" href="arca.html">Certificado del estudio (solo administrador)</a>
           <button class="reset" type="button" id="btnCerrarAcceso">Cerrar el acceso del estudio en esta computadora</button>
         </form>
-      </div>
-    </div>
-    <div class="contenedor">
-      <div class="panel recat" id="recatPanel" hidden>
-        <div class="recat-h"><div><h2>Recategorización del monotributo</h2><p class="recat-sub" id="recatSub"></p></div>
-          <button class="btn sec" type="button" id="btnRecatAct">Actualizar</button></div>
-        <div class="recat-tabla"><table>
-          <thead><tr><th>Cliente</th><th>Categoría actual</th><th class="num">Facturado en el período</th><th>Le corresponde</th><th class="num">Cuota nueva</th><th>Estado</th><th>Avisar</th></tr></thead>
-          <tbody id="recatFilas"></tbody>
-        </table></div>
-        <p class="recat-nota">Se calcula solo con lo facturado en Facturá Fácil (notas de crédito restan) y con las categorías vigentes de ARCA. La recategorización también mira superficie, energía y alquileres: revisarlos antes de hacer el trámite.</p>
       </div>
     </div>
   </section>

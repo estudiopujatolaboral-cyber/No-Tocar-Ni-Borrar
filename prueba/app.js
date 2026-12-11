@@ -744,13 +744,12 @@ function pintarRecat() {
     + (recat.tabla_ok ? (recat.vigencia ? ` Categorías vigentes desde el ${recat.vigencia}.` : '') : ' No se pudieron leer las categorías de ARCA: probá Actualizar más tarde.');
   $('#recatFilas').innerHTML = recat.clientes.map((c, i) => {
     const avisar = ['sube', 'baja', 'excluido'].includes(c.cambio);
-    return `<tr><td><b>${esc(c.nombre)}</b><small>${fmtCuit(c.cuit)}</small></td>
-      <td>${c.actual ? `${c.actual.categoria}<small>tope ${fmt(c.actual.ingresos)}</small>` : '<small>sin cargar</small>'}</td>
-      <td class="num">${fmt(c.facturado)}</td>
-      <td>${c.excluido ? '—' : c.corresponde ? `${c.corresponde.categoria}<small>tope ${fmt(c.corresponde.ingresos)}</small>` : ''}</td>
-      <td class="num">${c.corresponde && c.corresponde.cuota ? fmt(c.corresponde.cuota) : '—'}</td>
-      <td><span class="recat-est ${c.cambio || ''}">${ESTADO_RECAT[c.cambio] || ''}</span></td>
-      <td>${avisar ? `<div class="recat-av"><button class="btn sec" type="button" data-recat="${i}" data-canal="whatsapp">WhatsApp</button><button class="btn sec" type="button" data-recat="${i}" data-canal="mail">Mail</button></div>` : ''}</td></tr>`;
+    const act = c.actual ? c.actual.categoria : 'sin categoría';
+    const corr = c.excluido ? 'fuera del monotributo' : c.corresponde ? c.corresponde.categoria : '';
+    const cuota = !c.excluido && c.corresponde && c.corresponde.cuota && c.cambio !== 'igual' ? ` · cuota nueva <strong>${fmt(c.corresponde.cuota)}</strong>` : '';
+    return `<div class="recat-fila"><div class="recat-fila-h"><b>${esc(c.nombre)}</b><span class="recat-est ${c.cambio || ''}">${ESTADO_RECAT[c.cambio] || ''}</span></div>
+      <div class="recat-fila-d">Facturado <strong>${fmt(c.facturado)}</strong> · categoría <strong>${act}</strong>${corr && corr !== act ? ` → <strong>${corr}</strong>` : ''}${cuota}</div>
+      ${avisar ? `<div class="recat-av"><button type="button" data-recat="${i}" data-canal="whatsapp">Avisar por WhatsApp</button><button type="button" data-recat="${i}" data-canal="mail">Avisar por mail</button></div>` : ''}</div>`;
   }).join('');
 }
 function textoRecat(c) {
