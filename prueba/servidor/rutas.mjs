@@ -108,10 +108,10 @@ async function chequearArca(c) {
     if (e instanceof arca.ArcaSinRespuesta) { corto = 'ARCA no responde'; mensaje = 'ARCA no respondió. Probá de nuevo en un rato.'; }
     else if ((e.codigos || []).includes(11002) || /punto de venta/i.test(t)) {
       corto = `el punto de venta ${pv} no está habilitado para Web Services`;
-      mensaje = `El punto de venta ${pv} no está habilitado para Web Services en ARCA. Revisá que el cliente lo haya creado con un sistema que termine en "Web Services" (paso 2 de la guía) y que el número coincida.`;
+      mensaje = `El punto de venta ${pv} no está habilitado para Web Services en ARCA. Revisá que el cliente lo haya creado con un sistema que termine en "Web Services" (paso 1C de la guía) y que el número coincida.`;
     } else if ((e.codigos || []).some(x => x >= 600 && x <= 602) || /relaci|autoriz|representa/i.test(t)) {
       corto = 'falta la autorización en ARCA';
-      mensaje = 'Falta la autorización en ARCA: o el cliente todavía no delegó Facturación Electrónica al titular del certificado del estudio (paso 1A de la guía), o el titular del certificado del estudio todavía no aceptó esa delegación eligiendo el computador fiscal facturafacil. Si la delegación se hizo hoy, puede tardar hasta 12 horas en tomarse: probá de nuevo más tarde. Si sigue igual, avisale al administrador.';
+      mensaje = 'Falta la autorización en ARCA: o el cliente todavía no delegó Facturación Electrónica al titular del certificado del estudio (paso 1A de la guía), o todavía no se aceptó esa delegación desde la CUIT del estudio eligiendo el computador fiscal facturafacil (paso 1B). Si la delegación se hizo hoy, puede tardar hasta 12 horas en tomarse: probá de nuevo más tarde. Si sigue igual, avisale al administrador.';
     } else { corto = 'ARCA devolvió un error'; mensaje = 'ARCA respondió: ' + t; }
     return { ok: false, corto, mensaje };
   }

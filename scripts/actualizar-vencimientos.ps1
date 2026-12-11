@@ -19,8 +19,23 @@ if (Test-Path $archivo) {
   }
 }
 
-$xml = New-Object Xml.XmlDocument
-$xml.Load((New-Object IO.MemoryStream (, (Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 60).RawContentStream.ToArray())))
+# A veces ARCA devuelve una pagina de error en HTML en lugar del XML (sitio caido o en mantenimiento).
+# Se reintenta 3 veces; si sigue igual, se deja el archivo como esta y la tarea no falla: se vuelve a leer manana.
+$xml = $null
+for ($intento = 1; $intento -le 3 -and -not $xml; $intento++) {
+  try {
+    $doc = New-Object Xml.XmlDocument
+    $doc.Load((New-Object IO.MemoryStream (, (Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 60).RawContentStream.ToArray())))
+    $xml = $doc
+  } catch {
+    Write-Warning "Intento ${intento}: ARCA no devolvio el XML de vencimientos ($($_.Exception.Message))"
+    if ($intento -lt 3) { Start-Sleep -Seconds 20 }
+  }
+}
+if (-not $xml) {
+  Write-Output 'Vencimientos: ARCA no respondio con el XML; se mantienen los datos guardados y se reintenta manana.'
+  exit 0
+}
 $items = $xml.SelectNodes('//item')
 if ($items.Count -eq 0) { throw 'El archivo de vencimientos de ARCA no trae ningun item. Revisar si cambio el formato.' }
 
