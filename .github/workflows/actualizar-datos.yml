@@ -1,6 +1,6 @@
 # Revisa todos los días las fuentes oficiales que no se pueden leer directamente desde la página
 # y, si hay datos nuevos, actualiza los archivos de la carpeta datos/ (cada .json tiene su copia .js,
-# que es la que cargan las páginas):
+# que es la que cargan las páginas). Después, publicar-pagina.yml vuelve a publicar la página web:
 #   - datos/ripte.json: RIPTE de la Secretaría de Seguridad Social (lo usan salarios-ripte y comparación de índices);
 #   - datos/ipc.json: índice y rubros del IPC del INDEC (lo usa comparación de índices);
 #   - datos/vencimientos.json: vencimientos que publica ARCA cada mes (lo usan las páginas de vencimientos);
@@ -12,7 +12,7 @@
 #   - datos/bienes-personales.json: minimo, casa-habitacion y escalas de Bienes Personales de ARCA, 2 periodos mas nuevos (lo usa datos-tabla-bienes-personales);
 #   - datos/intereses-arca.json: evolucion de tasas de interes resarcitorio y punitorio de ARCA (lo usa datos-intereses-afip);
 #   - datos/iibb-santafe.json: categorias del Regimen Simplificado de Ingresos Brutos de API Santa Fe (lo usa datos-regimen-iibb);
-#   - datos/instagram.json + img/instagram/: ultimas publicaciones de @estudioquacquarini (lo usa novedades).
+#   - datos/instagram.json + pagina-web/img/instagram/: ultimas publicaciones de @estudioquacquarini (lo usa novedades).
 name: Actualizar datos
 
 on:
@@ -111,7 +111,7 @@ jobs:
       - name: Guardar si hay datos nuevos
         if: ${{ !cancelled() }}
         run: |
-          git add -A datos/ img/instagram/
+          git add -A datos/ pagina-web/img/instagram/
           if git diff --cached --quiet; then
             echo "Sin cambios."
             exit 0
