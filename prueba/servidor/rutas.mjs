@@ -6,6 +6,7 @@ import {
 import { q, uno } from './db.mjs';
 import { validarAcceso, leer, hashClave, claveOk, abrirSesion } from './sesion.mjs';
 import * as arca from './arca.mjs';
+import { recategorizacion, recategorizacionTodos } from './monotributo.mjs';
 
 const num = x => x == null ? null : Number(x);
 
@@ -20,7 +21,9 @@ async function clienteDict(c) {
       COUNT(*) FILTER (WHERE estado = 'autorizada' AND fecha LIKE $4 AND tipo_cbte IN (1, 6, 11)) AS mes_n,
       COUNT(*) AS total
     FROM facturas WHERE cuit_cliente = $1 AND entorno = $2`, [c.cuit, ent, desde, mes + '%']);
-  const f12 = r2(+t.f12 + Number(c.ajuste_facturado_12m || 0)), tope = Number(c.tope_anual);
+  const f12 = r2(+t.f12 + Number(c.ajuste_facturado_12m || 0));
+  const recat = c.condicion_iva === MONOTRIBUTO ? await recategorizacion(c, ent).catch(() => null) : null;
+  const tope = recat?.actual?.ingresos || Number(c.tope_anual); // el tope sale de la tabla vigente; si no, el cargado a mano
   return {
     id: c.cuit, cuit: c.cuit, razon_social: c.razon_social, nombre_fantasia: c.nombre_fantasia || '', domicilio: c.domicilio, iibb: c.iibb, condicion_iva: c.condicion_iva,
     email: c.email || '', celular: c.celular || '', // para mandarle el original de sus facturas
@@ -29,7 +32,7 @@ async function clienteDict(c) {
     inicio_actividades: c.inicio_actividades || null, activo: c.activo, baja_en: c.baja_en,
     facturado_mes: r2(+t.mes_total), facturas_mes: +t.mes_n, facturado_mes_neto: r2(+t.mes_neto), iva_debito_mes: r2(+t.mes_iva),
     facturado_12m: f12, pct_tope: c.condicion_iva === MONOTRIBUTO && tope ? Math.round(f12 / tope * 1000) / 10 : null,
-    facturas_emitidas: +t.total, entorno: ent,
+    facturas_emitidas: +t.total, entorno: ent, recat,
   };
 }
 
@@ -243,6 +246,8 @@ export async function atender({ metodo, path, body = {}, headers = {}, ip = '', 
         c.nombre_fantasia, c.email, c.celular]);
     return { ...abrirSesion(nuevo), cliente: await clienteDict(nuevo), arca: await chequearArca(nuevo) };
   }
+  // Panel de recategorización del monotributo (pantalla de ingreso, solo con el código del estudio)
+  if (path === '/api/recategorizacion' && metodo === 'GET') return recategorizacionTodos(arca.entorno(), MONOTRIBUTO);
   if (path === '/api/clientes/acceso' && metodo === 'POST') return clienteDict(await porCuit(body.usuario));
   // Contraseña olvidada: el personal del estudio (ya entró con el código del estudio) le pone una nueva al cliente
   if ((m = path.match(/^\/api\/clientes\/(\d+)\/restablecer$/)) && metodo === 'POST') {

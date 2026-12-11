@@ -117,7 +117,7 @@ function render() {
   $('#nav').hidden = !me || !accesoOk;
   $('#usuario').hidden = !me || !accesoOk;
   if (!accesoOk) { mostrar('puerta'); $('#pCodigo').focus(); return; }
-  if (!me) return mostrar('login');
+  if (!me) { mostrar('login'); cargarRecat(true); return; }
   if (vista === 'nueva') { mostrar('nueva'); prepararNueva(); }
   else if (vista === 'historial') { mostrar('historial'); cargarHistorial(); }
   else if (vista === 'factura') verFactura(arg);
@@ -722,3 +722,62 @@ async function arrancar() {
   render();
 }
 arrancar();
+
+
+/* ---------- Recategorización del monotributo: panel de la pantalla de ingreso ----------
+   Con lo facturado en Facturá Fácil en el período de la próxima recategorización y las categorías vigentes de ARCA. */
+let recat = null;
+const ESTADO_RECAT = {sube: 'Tiene que subir', baja: 'Puede bajar', igual: 'Se mantiene', excluido: 'Supera la última categoría',
+  sin_categoria: 'Falta su categoría', nueva: 'Menos de 6 meses'};
+async function cargarRecat(forzar) {
+  const panel = $('#recatPanel');
+  if (recat && !forzar) return pintarRecat();
+  try { recat = await api('/recategorizacion'); } catch (e) { panel.hidden = true; return; }
+  pintarRecat();
+}
+function pintarRecat() {
+  const panel = $('#recatPanel');
+  if (!recat || !recat.clientes.length) { panel.hidden = true; return; }
+  panel.hidden = false;
+  $('#recatSub').textContent = `Próxima recategorización: hasta el ${recat.limite_txt}. Período: ${recat.periodo_txt}`
+    + (recat.cerrado ? ' (cerrado).' : ' (todavía en curso: los importes van a seguir subiendo).')
+    + (recat.tabla_ok ? (recat.vigencia ? ` Categorías vigentes desde el ${recat.vigencia}.` : '') : ' No se pudieron leer las categorías de ARCA: probá Actualizar más tarde.');
+  $('#recatFilas').innerHTML = recat.clientes.map((c, i) => {
+    const avisar = ['sube', 'baja', 'excluido'].includes(c.cambio);
+    return `<tr><td><b>${esc(c.nombre)}</b><small>${fmtCuit(c.cuit)}</small></td>
+      <td>${c.actual ? `${c.actual.categoria}<small>tope ${fmt(c.actual.ingresos)}</small>` : '<small>sin cargar</small>'}</td>
+      <td class="num">${fmt(c.facturado)}</td>
+      <td>${c.excluido ? '—' : c.corresponde ? `${c.corresponde.categoria}<small>tope ${fmt(c.corresponde.ingresos)}</small>` : ''}</td>
+      <td class="num">${c.corresponde && c.corresponde.cuota ? fmt(c.corresponde.cuota) : '—'}</td>
+      <td><span class="recat-est ${c.cambio || ''}">${ESTADO_RECAT[c.cambio] || ''}</span></td>
+      <td>${avisar ? `<div class="recat-av"><button class="btn sec" type="button" data-recat="${i}" data-canal="whatsapp">WhatsApp</button><button class="btn sec" type="button" data-recat="${i}" data-canal="mail">Mail</button></div>` : ''}</td></tr>`;
+  }).join('');
+}
+function textoRecat(c) {
+  const enCurso = !recat.cerrado, hola = `Hola ${c.nombre}, te escribimos por la recategorización del monotributo, que se hace hasta el ${recat.limite_txt}.`;
+  const monto = `${enCurso ? 'En lo que va del período' : 'En el período'} (${recat.periodo_txt}) facturaste ${fmt(c.facturado)}.`;
+  let cuerpo;
+  if (c.excluido) cuerpo = `${monto} Ese monto supera el tope de la última categoría del monotributo, por lo que ${enCurso ? 'si sigue así quedarías' : 'quedás'} fuera del régimen. Necesitamos hablar para ver los pasos a seguir.`;
+  else cuerpo = `${monto} Con ese monto ${enCurso ? 'te correspondería' : 'te corresponde'} pasar de la categoría ${c.actual.categoria} a la ${c.corresponde.categoria}`
+    + (c.corresponde.cuota ? `, con una cuota mensual de ${fmt(c.corresponde.cuota)}` : '') + (recat.vigencia ? ` (valores vigentes desde el ${recat.vigencia})` : '') + '.'
+    + ' Avisanos si cambió la superficie del local, los alquileres o el consumo de energía, porque también cuentan para la categoría.';
+  return {asunto: `Recategorización del monotributo - ${c.nombre}`, cuerpo: `${hola}\n\n${cuerpo}\n\nSaludos,\nEstudio Contable José A. Quacquarini y Asoc.`};
+}
+$('#recatFilas').addEventListener('click', e => {
+  const b = e.target.closest('[data-recat]'); if (!b) return;
+  const c = recat.clientes[+b.dataset.recat], canal = b.dataset.canal, {asunto, cuerpo} = textoRecat(c);
+  let destino;
+  if (canal === 'mail') {
+    if (!mailValido(c.email)) return toast('El cliente no tiene mail cargado: agregalo en "Cambiar datos"');
+    destino = c.email;
+  } else {
+    destino = celularWa(c.celular);
+    if (!destino) return toast('El cliente no tiene celular cargado (o está mal): corregilo en "Cambiar datos"');
+  }
+  const a = document.createElement('a');
+  a.href = canal === 'mail' ? `mailto:${destino}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`
+    : `https://wa.me/${destino}?text=${encodeURIComponent(cuerpo)}`;
+  if (canal !== 'mail') { a.target = '_blank'; a.rel = 'noopener'; }
+  a.click();
+});
+$('#btnRecatAct').onclick = () => cargarRecat(true);

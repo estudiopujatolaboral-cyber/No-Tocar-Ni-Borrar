@@ -82,6 +82,17 @@
         </form>
       </div>
     </div>
+    <div class="contenedor">
+      <div class="panel recat" id="recatPanel" hidden>
+        <div class="recat-h"><div><h2>Recategorización del monotributo</h2><p class="recat-sub" id="recatSub"></p></div>
+          <button class="btn sec" type="button" id="btnRecatAct">Actualizar</button></div>
+        <div class="recat-tabla"><table>
+          <thead><tr><th>Cliente</th><th>Categoría actual</th><th class="num">Facturado en el período</th><th>Le corresponde</th><th class="num">Cuota nueva</th><th>Estado</th><th>Avisar</th></tr></thead>
+          <tbody id="recatFilas"></tbody>
+        </table></div>
+        <p class="recat-nota">Se calcula solo con lo facturado en Facturá Fácil (notas de crédito restan) y con las categorías vigentes de ARCA. La recategorización también mira superficie, energía y alquileres: revisarlos antes de hacer el trámite.</p>
+      </div>
+    </div>
   </section>
 
   <!-- Inicio del cliente -->
