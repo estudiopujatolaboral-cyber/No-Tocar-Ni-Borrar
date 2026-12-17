@@ -583,6 +583,31 @@ var Calc = (function () {
       document.querySelector('[data-calc="aguinaldo"] [name="semestre"]').value = hoy.getMonth() < 6 ? '1' : '2';
       document.querySelector('[data-calc="intereses"] [name="pago"]').value = hoy.toISOString().slice(0, 10);
 
+      // Importes en pesos: se ven con punto de miles mientras se escriben (1.000 · 15.000.000 · 1.250,50)
+      const formatoPesos = (txt) => {
+        let t = String(txt).replace(/[^\d,]/g, '');
+        const coma = t.indexOf(',');
+        let ent = coma >= 0 ? t.slice(0, coma) : t;
+        const dec = coma >= 0 ? t.slice(coma + 1).replace(/,/g, '').slice(0, 2) : null;
+        ent = ent.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return dec === null ? ent : (ent || '0') + ',' + dec;
+      };
+      document.querySelectorAll('form.calc label').forEach((lab) => {
+        const inp = lab.querySelector('input[inputmode="decimal"]');
+        if (!inp || !lab.textContent.includes('($)')) return;
+        inp.addEventListener('input', () => {
+          const antes = inp.value, pos = inp.selectionStart ?? antes.length;
+          const cifrasAntes = antes.slice(0, pos).replace(/[^\d,]/g, '').length; // cifras (y coma) a la izquierda del cursor
+          const nuevo = formatoPesos(antes);
+          if (nuevo === antes) return;
+          inp.value = nuevo;
+          let i = 0, n = 0;
+          while (i < nuevo.length && n < cifrasAntes) { if (/[\d,]/.test(nuevo[i])) n++; i++; }
+          inp.setSelectionRange(i, i);
+        });
+        inp.addEventListener('blur', () => { inp.value = formatoPesos(inp.value).replace(/,$/, ''); });
+      });
+
       const formMono = document.querySelector('[data-calc="monotributo"]');
       const actividadMono = formMono.querySelector('[name="actividad"]');
       const campoCaja = formMono.querySelector('[data-solo-profesional]');
