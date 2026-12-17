@@ -23,6 +23,8 @@
     .topbar-icons .instagram-link:hover, .topbar-icons .instagram-link:focus-visible { background: rgba(255,255,255,.12); outline: 2px solid #e5d98c; outline-offset: 2px; }
     .phone-menu { position: relative; display: flex; align-items: center; }
     .phone-trigger { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 0; background: transparent; cursor: pointer; border-radius: 4px; }
+    .phone-trigger { width: 30px; height: 30px; padding: 0; color: #fff; border-radius: 5px; }
+    .phone-trigger .icono-wa { display: block; width: 25px; height: 25px; }
     .phone-trigger:hover, .phone-trigger:focus-visible { background: rgba(255,255,255,.12); outline: 2px solid #e5d98c; outline-offset: 2px; }
     .phone-dropdown { position: absolute; z-index: 50; top: calc(100% + 12px); right: -10px; width: max-content; min-width: 245px; padding: 10px; border: 1px solid #dedcc9; border-radius: 7px; background: #fff; color: #292a22; box-shadow: 0 12px 28px rgba(0,0,0,.18); }
     .phone-dropdown[hidden] { display: none; }
@@ -37,6 +39,8 @@
       .topbar-icons .email-icon { width: 25px; height: 20px; }
       .topbar-icons .instagram-link { width: 25px; height: 25px; }
       .topbar-icons .instagram-link svg { width: 22px; height: 22px; }
+      .phone-trigger { width: 25px; height: 25px; }
+      .phone-trigger .icono-wa { width: 22px; height: 22px; }
       .phone-dropdown { right: -35px; min-width: 230px; }
     }
     header { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.97); border-bottom: 1px solid var(--line); box-shadow: 0 4px 18px rgba(30,30,20,.04); }
