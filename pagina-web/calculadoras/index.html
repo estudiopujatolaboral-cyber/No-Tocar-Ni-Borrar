@@ -427,7 +427,27 @@ var Calc = (function () {
   function iso(t) { return new Date(t).toISOString().slice(0, 10); }
   function diasEntre(a, b) { return Math.round((fecha(b) - fecha(a)) / DIA); }
   function r2(x) { return Math.round(x * 100) / 100; }
-  function num(s) { var n = parseFloat(String(s).replace(/[^\d.,-]/g, '').replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : NaN; }
+  // Lee importes escritos de cualquier forma: 14.000.000 · 14000000 · 14,000,000 · 14.000.000,50 · $ 14 millones · 500 mil
+  function num(s) {
+    var t = String(s == null ? '' : s).toLowerCase(), mult = 1;
+    if (/mill[oó]n|millones|\bm\b/.test(t)) mult = 1e6; else if (/\bmil\b|\bk\b/.test(t)) mult = 1e3;
+    t = t.replace(/[^\d.,-]/g, '');
+    var ultP = t.lastIndexOf('.'), ultC = t.lastIndexOf(',');
+    if (ultP >= 0 && ultC >= 0) { // los dos: el último es el decimal
+      var dec = ultP > ultC ? '.' : ',', mil = dec === '.' ? ',' : '.';
+      t = t.split(mil).join('').replace(dec, '.');
+    } else {
+      var sep = ultP >= 0 ? '.' : ultC >= 0 ? ',' : null;
+      if (sep) {
+        var partes = t.split(sep);
+        // varios separadores, o uno solo seguido de exactamente 3 cifras: son miles
+        if (partes.length > 2 || partes[1].length === 3) t = partes.join('');
+        else t = partes[0] + '.' + partes[1];
+      }
+    }
+    var n = parseFloat(t) * mult;
+    return isFinite(n) ? n : NaN;
+  }
 
   /* 1. Categoría de Monotributo: la del parámetro que dé más alto */
   function monotributo(tabla, d) {
@@ -575,7 +595,7 @@ var Calc = (function () {
           if (!D.monotributo) return '<p class="error">No se pudieron cargar las categorías vigentes. Probá de nuevo más tarde.</p>';
           const r = Calc.monotributo(D.monotributo, { ingresos: Calc.num(v.ingresos), actividad: v.actividad, superficie: Calc.num(v.superficie), energia: Calc.num(v.energia), alquileres: Calc.num(v.alquileres), caja: v.actividad === 'profesional' && v.caja === 'si' });
           if (r.excluido) return `<p class="grande">Superás la última categoría</p><p>Por: ${r.motivo}. Con esos valores no podés seguir en el Monotributo y tendrías que pasar al Régimen General.</p>` + consulta('el pase al Régimen General');
-          return `<p class="grande">Categoría ${r.categoria}</p><p>Cuota mensual: <b>${pesos(r.cuota)}</b>${r.soloImpuesto ? ' (solo impuesto integrado: la jubilación y la obra social las aportás a tu caja profesional).' : ''}</p>` + tabla(r.soloImpuesto ? [['Impuesto integrado', r.impuesto]] : [['Impuesto integrado', r.impuesto], ['Aportes jubilatorios (SIPA)', r.sipa], ['Obra social', r.obraSocial]], r.cuota, 'Cuota mensual') + `<p>Define la categoría: ${r.motivo}. Tope de ingresos de la categoría: ${pesos(r.tope)} al año. Valores vigentes desde el ${D.monotributo.vigencia}.</p>` + consulta('mi categoría de Monotributo');
+          return `<p class="grande">Categoría ${r.categoria}</p><p>Cuota mensual: <b>${pesos(r.cuota)}</b>${r.soloImpuesto ? ' (solo impuesto integrado: la jubilación y la obra social las aportás a tu caja profesional).' : ''}</p>` + tabla(r.soloImpuesto ? [['Impuesto integrado', r.impuesto]] : [['Impuesto integrado', r.impuesto], ['Aportes jubilatorios (SIPA)', r.sipa], ['Obra social', r.obraSocial]], r.cuota, 'Cuota mensual') + `<p>Define la categoría: ${r.motivo}. Ingresos considerados: ${pesos(Calc.num(v.ingresos))} en 12 meses. Tope de ingresos de la categoría: ${pesos(r.tope)} al año. Valores vigentes desde el ${D.monotributo.vigencia}.</p>` + consulta('mi categoría de Monotributo');
         },
         intereses(v) {
           if (!D['intereses-arca']) return '<p class="error">No se pudieron cargar las tasas de ARCA. Probá de nuevo más tarde.</p>';
