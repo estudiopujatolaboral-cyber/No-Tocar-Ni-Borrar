@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Calculadoras gratuitas: categoría de Monotributo, intereses de ARCA por pago fuera de término, aguinaldo, vacaciones, sueldo en mano e indemnización por despido. Estudio José A. Quacquarini y Asoc.">
+  <link rel="canonical" href="https://estudioquacquarini.com.ar/calculadoras/">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Estudio José A. Quacquarini y Asoc.">
+  <meta property="og:title" content="Calculadoras | Estudio José A. Quacquarini y Asoc.">
+  <meta property="og:description" content="Calculadoras gratuitas: categoría de Monotributo, intereses de ARCA por pago fuera de término, aguinaldo, vacaciones, sueldo en mano e indemnización por despido. Estudio José A. Quacquarini y Asoc.">
+  <meta property="og:url" content="https://estudioquacquarini.com.ar/calculadoras/">
+  <meta property="og:image" content="https://estudioquacquarini.com.ar/img/logo.png">
+  <meta property="og:image:alt" content="Logo del Estudio José A. Quacquarini y Asoc.">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="../img/logo.png">
+  <title>Calculadoras | Estudio José A. Quacquarini y Asoc.</title>
+  <link rel="stylesheet" href="../css/estilos.css">
+  <script src="../js/tema.js"></script>
+  <style>
+
+    /* Página Calculadoras */
+    .titulo-seccion { font:500 1.6rem Georgia,serif; color:var(--olive-dark); border-bottom:2px solid var(--gold); padding-bottom:4px; margin:34px 0 8px; }
+    .resumen p + p { margin-top:10px; }
+    .enlaces { display:flex; flex-wrap:wrap; gap:10px 14px; margin:18px 0 6px; }
+    .enlaces a { display:inline-block; padding:8px 16px; border-radius:3px; background:var(--olive-dark); color:#fff !important; font-weight:bold; font-size:.88rem; text-decoration:none; }
+    .enlaces a:hover, .enlaces a:focus-visible { background:var(--olive); }
+    .tabla-mono table { min-width:640px; }
+    .tabla-mono th { text-align:right; }
+    .tabla-mono th:first-child, .tabla-mono th[colspan] { text-align:center; }
+    .tabla-mono td { text-align:right; }
+    .tabla-mono td.cat { text-align:center; font-weight:bold; color:var(--olive-dark); font-size:1rem; }
+    .tabla-mono td.total { font-weight:bold; }
+    .tabla-mono thead tr + tr th { font-weight:normal; }
+    .referencias { font-size:.84rem; color:var(--muted); }
+    .referencias p { margin:12px 0 4px; }
+    .referencias ul { margin:0; padding-left:20px; }
+    .referencias li { margin:2px 0; }
+   .page-hero { min-height: 300px; }
+    .page-hero .hero-inner { padding: 60px 22px; }
+    .nav-dropdown > .nav-dropdown-trigger[aria-current="page"] { color: var(--olive); }
+    .wrap { max-width:var(--max); margin:auto; padding:50px 22px 10px; }
+    .wrap h2 { font:500 1.9rem Georgia,serif; margin:0 0 18px; }
+    .wrap a { color:var(--olive-dark); }
+    h3.sub { font-size:1rem; text-align:center; margin:30px 0 8px; color:var(--ink); }
+    .resumen { background:var(--cream); border-left:4px solid var(--gold); padding:20px 24px; }
+    .resumen h3 { margin:0 0 8px; text-transform:uppercase; font-size:1rem; }
+    .resumen p { margin:0; }
+    .tabla-wrap { overflow-x:auto; border:1px solid var(--line); margin:12px 0 8px; }
+    table { border-collapse:collapse; width:100%; min-width:950px; font-size:.86rem; }
+    th { background:#efeddc; color:var(--olive-dark); text-align:left; padding:10px; font-size:.8rem; }
+    td { padding:9px 10px; border-top:1px solid var(--line); white-space:nowrap; font-variant-numeric:tabular-nums; }
+    tbody tr:nth-child(even) td { background:#fbfaf5; }
+    td.anio, td.var { font-weight:bold; }
+    td.sd { color:var(--muted); }
+    .fuente { font-size:.8rem; color:var(--muted); margin:0 0 36px; }
+    .chart-box { border:1px solid var(--line); padding:14px; height:420px; position:relative; margin-bottom:10px; }
+    .aviso { font-size:.82rem; color:var(--muted); }
+    .nota-tabla { font-size:.8rem; color:var(--muted); margin:0 0 8px; }
+    .sin-datos { display:grid; place-items:center; height:100%; text-align:center; color:var(--muted); }
+    main { padding-bottom:40px; }
+    .back-to-top { position: fixed; right: 26px; bottom: 26px; z-index: 30; width: 45px; height: 45px; display: grid; place-items: center; border-radius: 3px; background: var(--olive-dark); color: #fff; font-size: 1.2rem; text-decoration: none; opacity: 0; visibility: hidden; transition: .2s; }
+    .back-to-top.show { opacity: 1; visibility: visible; }
+    .back-to-top:hover { background: var(--olive); }
+    @media (max-width: 600px) {
+      .page-hero { min-height: 240px; }
+      .page-hero .hero-inner { padding: 45px 20px; }
+      .chart-box { height:320px; }
+      .back-to-top { right: 16px; bottom: 16px; }
+    }
+  
+    /* Calculadoras */
+    .indice-calc { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; margin:22px 0 10px; }
+    .indice-calc a { display:block; padding:14px 16px; border:1px solid var(--line); border-radius:4px; text-decoration:none; background:#fff; }
+    .indice-calc a:hover, .indice-calc a:focus-visible { border-color:var(--gold); background:var(--cream); }
+    .indice-calc b { display:block; color:var(--olive-dark); }
+    .indice-calc span { font-size:.84rem; color:var(--muted); }
+    .calc { border:1px solid var(--line); border-radius:4px; padding:22px 24px; margin:14px 0 8px; scroll-margin-top:110px; }
+    .calc > p { margin:0 0 14px; color:var(--muted); font-size:.92rem; }
+    .campos { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px 18px; }
+    .campos label { display:flex; flex-direction:column; gap:5px; font-size:.84rem; font-weight:bold; color:var(--olive-dark); }
+    .campos label.chk { flex-direction:row; align-items:center; gap:8px; font-weight:normal; color:var(--ink); }
+    .campos input, .campos select { font:inherit; font-weight:normal; padding:9px 10px; border:1px solid #d8d6c6; border-radius:3px; background:#fff; color:var(--ink); }
+    .campos input:focus, .campos select:focus { outline:2px solid var(--gold); border-color:var(--gold); }
+    .calc button.calcular { margin-top:16px; padding:11px 22px; border:0; border-radius:3px; background:var(--olive-dark); color:#fff; font:bold .92rem Arial,sans-serif; cursor:pointer; }
+    .calc button.calcular:hover, .calc button.calcular:focus-visible { background:var(--olive); }
+    .resultado { margin-top:16px; background:var(--cream); border-left:4px solid var(--gold); padding:16px 20px; }
+    .resultado[hidden] { display:none; }
+    .resultado .grande { font:500 1.7rem Georgia,serif; color:var(--olive-dark); margin:0; }
+    .resultado p { margin:6px 0 0; }
+    .resultado table { min-width:0; margin-top:10px; background:#fff; }
+    .resultado td.num, .resultado th.num { text-align:right; }
+    .resultado tr.total td { font-weight:bold; border-top:2px solid var(--gold); }
+    .resultado .error { color:#9b2c22; font-weight:bold; }
+    .consulta { margin-top:12px; font-size:.88rem; }
+    .legal { font-size:.8rem; color:var(--muted); margin:28px 0 0; }
+    html[data-theme="dark"] .indice-calc a, html[data-theme="dark"] .campos input, html[data-theme="dark"] .campos select, html[data-theme="dark"] .resultado table { background:#23251d !important; color:var(--ink) !important; }
+    html[data-theme="dark"] .resultado { background:#2b2d24 !important; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-info">
+        <strong>Estudio Contable José A. Quacquarini y Asoc.</strong>
+      </div>
+      <div class="topbar-icons" aria-label="Datos de contacto">
+        <div class="phone-menu">
+          <button class="phone-trigger" type="button" aria-label="Elegir un teléfono" aria-expanded="false" aria-controls="phone-dropdown">
+            <img src="../img/icono-telefono.png" alt="Teléfono" title="Elegir teléfono para WhatsApp">
+          </button>
+          <div class="phone-dropdown" id="phone-dropdown" hidden>
+            <span class="phone-dropdown-title">Contactanos por WhatsApp</span>
+            <a href="https://wa.me/5493464697225" target="_blank" rel="noopener noreferrer">+54 9 3464 69-7225 <small>(Estudio Pujato)</small></a>
+            <a href="https://wa.me/543464553622" target="_blank" rel="noopener noreferrer">+54 3464 55 3622 <small>(Estudio Rosario)</small></a>
+          </div>
+        </div>
+        <a class="email-link" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=contacto@estudioquacquarini.com.ar" target="_blank" rel="noopener noreferrer" aria-label="Escribir un correo al estudio">
+                  <img class="email-icon" src="../img/icono-correo.png" alt="Correo electrónico" title="Correo electrónico">
+        </a>
+        <a class="instagram-link" href="https://www.instagram.com/estudioquacquarini?exln=Z20ycTY2a3ZybGp0" target="_blank" rel="noopener noreferrer" aria-label="Visitar Instagram del estudio" title="Instagram del estudio">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="2"/>
+            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/>
+            <circle cx="17.5" cy="6.7" r="1.2" fill="currentColor"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Inicio - Estudio José A. Quacquarini y Asociados">
+        <img src="../img/logo.png" width="67" height="67" alt="Logo del Estudio José A. Quacquarini y Asociados">
+        <span class="brand-name">
+          <strong>Estudio José A. Quacquarini y Asoc.</strong>
+          <span>Estudio Contable</span>
+        </span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="main-nav">☰ Menú</button>
+      <nav id="main-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a>
+        <div class="nav-dropdown" id="estudio-nav-dropdown">
+          <a class="nav-dropdown-trigger" href="../estudio/index.html" aria-haspopup="true" aria-expanded="false">El Estudio <span aria-hidden="true"></span></a>
+          <div class="nav-dropdown-menu" aria-label="Secciones de El Estudio">
+            <a href="../estudio/index.html">El Estudio</a>
+            <a href="../estudio/opcion-2.html">¿Qué nos diferencia?</a>
+            <a href="../documentos/folleto-quacquarini.pdf" target="_blank" rel="noopener noreferrer">Folleto Institucional</a>
+            <a href="../estudio/opcion-4.html">Unite a Estudio Contable José A. Quacquarini y Asoc.</a>
+            <a href="../novedades/index.html">Novedades</a>
+          </div>
+        </div>
+        <div class="nav-dropdown" id="servicios-nav-dropdown">
+          <a class="nav-dropdown-trigger" href="../servicios/index.html" aria-haspopup="true" aria-expanded="false">Servicios <span aria-hidden="true"></span></a>
+          <div class="nav-dropdown-menu" aria-label="Opciones de Servicios">
+            <a href="../servicios/index.html">Servicios</a>
+            <a href="../servicios/opcion-2.html">¿Necesitás un crédito para tu empresa?</a>
+            <a href="../servicios/opcion-3.html">¿Por qué contratarnos?</a>
+          </div>
+        </div>
+        <a href="../novedades/index.html">Novedades</a>
+        <div class="nav-dropdown" id="datos-nav-dropdown">
+          <a class="nav-dropdown-trigger" href="../datos-utiles/index.html" aria-haspopup="true" aria-expanded="false">Datos Útiles <span aria-hidden="true"></span></a>
+          <div class="nav-dropdown-menu" aria-label="Opciones de Datos Útiles">
+            <a href="../datos-utiles/index.html">Datos Útiles</a>
+            <div class="nav-submenu">
+              <a class="nav-submenu-trigger" role="button" tabindex="0" style="cursor:pointer" aria-haspopup="true" aria-expanded="false">Indicadores económicos</a>
+              <div class="nav-flyout" aria-label="Indicadores económicos">
+                <a href="../datos-utiles/inflacion.html">Inflación</a>
+                <a href="../datos-utiles/dolar.html">Cotización del dólar</a>
+                <a href="../datos-utiles/salarios-ripte.html">Índice de salarios + Índice RIPTE</a>
+                <a href="../datos-utiles/salario-minimo.html">Salario mínimo, vital y móvil</a>
+                <a href="../datos-utiles/comparacion-indices.html">Comparación Índices</a>
+              </div>
+            </div>
+            <div class="nav-submenu">
+              <a class="nav-submenu-trigger" role="button" tabindex="0" style="cursor:pointer" aria-haspopup="true" aria-expanded="false">Vencimientos</a>
+              <div class="nav-flyout" aria-label="Vencimientos">
+                <a href="../vencimientos/autonomos.html">Autónomos</a>
+                <a href="../vencimientos/monotributo.html">Monotributo</a>
+                <a href="../vencimientos/iva.html">IVA | Libro IVA Digital</a>
+                <a href="../vencimientos/convenio-multilateral.html">Convenio Multilateral | Ingresos Brutos</a>
+                <a href="../vencimientos/servicio-domestico.html">Cargas Sociales | Servicio Doméstico</a>
+                <a href="../vencimientos/relacion-dependencia.html">Cargas Sociales | Relación de Dependencia</a>
+                <a href="../vencimientos/ganancias-humanas.html">Ganancias | Personas Humanas</a>
+                <a href="../vencimientos/ganancias-juridicas.html">Ganancias | Personas Jurídicas</a>
+                <a href="../vencimientos/retenciones-sicore.html">Retenciones | SICORE</a>
+              </div>
+            </div>
+            <a href="../datos-utiles/feriados.html">Feriados</a>
+            <a href="../datos-utiles/categorias-monotributo.html">Categorías de Monotributo</a>
+            <a href="../datos-utiles/tabla-autonomos.html">Tabla de Autónomos</a>
+            <a href="../datos-utiles/tabla-ganancias.html">Tabla Ganancias, Deducciones y Retenciones</a>
+            <a href="../datos-utiles/tabla-bienes-personales.html">Tabla Bienes Personales</a>
+            <a href="../datos-utiles/intereses-afip.html">Intereses ARCA</a>
+            <a href="../datos-utiles/regimen-iibb.html">Rég. Simpl. IIBB Santa Fe</a>
+            <a href="../datos-utiles/leyes-resoluciones.html">Leyes y Resoluciones</a>
+            <a href="../datos-utiles/glosario.html">Glosario</a>
+          </div>
+        </div>
+        <a href="index.html" aria-current="page">Calculadoras</a>
+        <a href="../contacto/index.html">Contacto</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero page-hero" id="inicio">
+      <div class="hero-inner">
+        <span class="eyebrow">Estudio contable · Desde 1998</span>
+        <h1>Calculadoras</h1>
+        <p>Hacé tus cuentas en un minuto: Monotributo, intereses de ARCA, aguinaldo, vacaciones, sueldo en mano e indemnización. Con los valores oficiales vigentes.</p>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="resumen">
+        <h3>Cuentas rápidas, con valores oficiales</h3>
+        <p>Las categorías del Monotributo y las tasas de interés de ARCA se toman de las páginas oficiales y se actualizan solas. Los resultados son una estimación: para tu caso puntual, consultanos.</p>
+      </div>
+
+      <nav class="indice-calc" aria-label="Calculadoras">
+        <a href="#monotributo"><b>Categoría de Monotributo</b><span>Qué categoría te corresponde y cuánto pagás</span></a>
+        <a href="#intereses"><b>Intereses de ARCA</b><span>Cuánto pagás por pagar después del vencimiento</span></a>
+        <a href="#aguinaldo"><b>Aguinaldo</b><span>Medio aguinaldo completo o proporcional</span></a>
+        <a href="#vacaciones"><b>Vacaciones</b><span>Días que te corresponden y cuánto cobrás</span></a>
+        <a href="#neto"><b>Sueldo en mano</b><span>Del sueldo bruto al neto</span></a>
+        <a href="#indemnizacion"><b>Indemnización por despido</b><span>Estimación de lo que corresponde cobrar</span></a>
+      </nav>
+
+      <h2 class="titulo-seccion" id="monotributo">Categoría de Monotributo</h2>
+      <form class="calc" data-calc="monotributo">
+        <p>Corresponde la categoría del parámetro que dé más alto. Superficie, energía y alquileres son opcionales: completalos solo si tenés local.</p>
+        <div class="campos">
+          <label>Ingresos brutos de los últimos 12 meses ($)<input name="ingresos" inputmode="decimal" required placeholder="Ej.: 15.000.000"></label>
+          <label>Actividad<select name="actividad"><option value="servicios">Servicios</option><option value="venta">Venta de cosas muebles</option></select></label>
+          <label>Superficie afectada (m²) · no cuenta en localidades de hasta 40.000 habitantes<input name="superficie" inputmode="decimal" placeholder="Opcional"></label>
+          <label>Energía eléctrica de los últimos 12 meses (kWh)<input name="energia" inputmode="decimal" placeholder="Opcional"></label>
+          <label>Alquileres de los últimos 12 meses ($)<input name="alquileres" inputmode="decimal" placeholder="Opcional"></label>
+        </div>
+        <button class="calcular" type="submit">Calcular</button>
+        <div class="resultado" hidden aria-live="polite"></div>
+      </form>
+
+      <h2 class="titulo-seccion" id="intereses">Intereses de ARCA por pago fuera de término</h2>
+      <form class="calc" data-calc="intereses">
+        <p>Interés resarcitorio que ARCA cobra por pagar un impuesto o un anticipo después del vencimiento, con las tasas oficiales de cada período.</p>
+        <div class="campos">
+          <label>Importe adeudado ($)<input name="importe" inputmode="decimal" required placeholder="Ej.: 250.000"></label>
+          <label>Fecha de vencimiento<input name="vto" type="date" required></label>
+          <label>Fecha de pago<input name="pago" type="date" required></label>
+        </div>
+        <button class="calcular" type="submit">Calcular</button>
+        <div class="resultado" hidden aria-live="polite"></div>
+      </form>
+
+      <h2 class="titulo-seccion" id="aguinaldo">Aguinaldo (SAC)</h2>
+      <form class="calc" data-calc="aguinaldo">
+        <p>Es la mitad de la mejor remuneración mensual del semestre. Si no trabajaste el semestre completo, se paga en proporción a los días trabajados.</p>
+        <div class="campos">
+          <label>Mejor sueldo bruto del semestre ($)<input name="mejor" inputmode="decimal" required placeholder="Ej.: 1.200.000"></label>
+          <label>Semestre<select name="semestre"><option value="1">Primero (enero a junio)</option><option value="2">Segundo (julio a diciembre)</option></select></label>
+          <label>Año<input name="anio" type="number" min="2000" max="2100" required></label>
+          <label>Fecha de ingreso (si entraste en el semestre)<input name="ingreso" type="date"></label>
+          <label>Fecha de egreso (si te fuiste en el semestre)<input name="egreso" type="date"></label>
+        </div>
+        <button class="calcular" type="submit">Calcular</button>
+        <div class="resultado" hidden aria-live="polite"></div>
+      </form>
+
+      <h2 class="titulo-seccion" id="vacaciones">Vacaciones</h2>
+      <form class="calc" data-calc="vacaciones">
+        <p>Los días dependen de la antigüedad al 31 de diciembre. Cada día de vacaciones se paga como el sueldo dividido 25.</p>
+        <div class="campos">
+          <label>Sueldo bruto mensual ($)<input name="sueldo" inputmode="decimal" required placeholder="Ej.: 1.000.000"></label>
+          <label>Antigüedad al 31 de diciembre (años)<input name="anios" type="number" min="0" max="60" required></label>
+        </div>
+        <button class="calcular" type="submit">Calcular</button>
+        <div class="resultado" hidden aria-live="polite"></div>
+      </form>
+
+      <h2 class="titulo-seccion" id="neto">Sueldo en mano</h2>
+      <form class="calc" data-calc="neto">
+        <p>Del sueldo bruto se descuenta 11% de jubilación, 3% de PAMI (ley 19.032) y 3% de obra social. Si estás afiliado al sindicato, sumá su cuota.</p>
+        <div class="campos">
+          <label>Sueldo bruto mensual ($)<input name="bruto" inputmode="decimal" required placeholder="Ej.: 1.000.000"></label>
+          <label>Cuota sindical (%)<input name="sindical" inputmode="decimal" placeholder="Opcional, ej.: 2"></label>
+        </div>
+        <button class="calcular" type="submit">Calcular</button>
+        <div class="resultado" hidden aria-live="polite"></div>
+      </form>
+
+      <h2 class="titulo-seccion" id="indemnizacion">Indemnización por despido sin causa</h2>
+      <form class="calc" data-calc="indemnizacion">
+        <p>Estimación según la Ley de Contrato de Trabajo: antigüedad, preaviso, integración del mes, aguinaldo y vacaciones proporcionales. No incluye topes del convenio ni otros rubros que dependan de cada caso.</p>
+        <div class="campos">
+          <label>Mejor sueldo bruto mensual del último año ($)<input name="mejor" inputmode="decimal" required placeholder="Ej.: 1.200.000"></label>
+          <label>Fecha de ingreso<input name="ingreso" type="date" required></label>
+          <label>Fecha de despido<input name="egreso" type="date" required></label>
+          <label class="chk"><input name="preaviso" type="checkbox"> Me avisaron con preaviso</label>
+        </div>
+        <button class="calcular" type="submit">Calcular</button>
+        <div class="resultado" hidden aria-live="polite"></div>
+      </form>
+
+      <p class="legal">Los resultados son estimaciones con fines informativos y no reemplazan el asesoramiento profesional. No incluyen el impuesto a las Ganancias ni situaciones particulares del convenio colectivo de cada actividad. Para un cálculo exacto de tu caso, <a href="../contacto/index.html">contactanos</a>.</p>
+    </div>
+  </main>
+
+  
+<footer>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img src="../img/logo.png" alt="" width="48" height="48" loading="lazy" decoding="async">
+        <div><strong>Estudio José A. Quacquarini y Asoc.</strong><span>Trayectoria profesional desde 1998</span></div>
+      </div>
+      <div class="footer-links">
+        <a href="../index.html">Inicio</a><a href="../estudio/index.html">El Estudio</a><a href="../servicios/index.html">Servicios</a><a href="../contacto/index.html">Contacto</a>
+      </div>
+      <div class="copyright">© <span id="year">2026</span> Estudio José A. Quacquarini y Asoc.</div>
+    </div>
+  </footer>
+
+  <a class="back-to-top" id="back-to-top" href="#inicio" aria-label="Volver arriba">↑</a>
+
+  <script>
+    const toggle = document.querySelector('.menu-toggle');
+    const nav = document.querySelector('#main-nav');
+    toggle.addEventListener('click', () => {
+      const opened = nav.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', String(opened));
+    });
+    nav.querySelectorAll('a:not(.nav-dropdown-trigger):not(.nav-submenu-trigger)').forEach(link => link.addEventListener('click', () => {
+      nav.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    }));
+    const dropdowns = [
+      document.querySelector('#estudio-nav-dropdown'),
+      document.querySelector('#servicios-nav-dropdown'),
+      document.querySelector('#datos-nav-dropdown')
+    ];
+    dropdowns.forEach((dropdown) => {
+      const trigger = dropdown.querySelector('.nav-dropdown-trigger');
+      trigger.addEventListener('click', (event) => {
+        // En pantallas táctiles, el primer toque abre el menú; el siguiente sigue el enlace principal.
+        if (window.matchMedia('(max-width: 900px)').matches && !dropdown.classList.contains('open')) {
+          event.preventDefault();
+          dropdown.classList.add('open');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+    document.addEventListener('click', (event) => {
+      dropdowns.forEach((dropdown) => {
+        if (!dropdown.contains(event.target)) {
+          dropdown.classList.remove('open');
+          dropdown.querySelector('.nav-dropdown-trigger').setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
+    document.querySelectorAll('.nav-submenu').forEach((submenu) => {
+      const trigger = submenu.querySelector('.nav-submenu-trigger');
+      trigger.addEventListener('click', (event) => {
+        // En pantallas táctiles, el primer toque abre el submenú; el siguiente sigue el enlace.
+        if (window.matchMedia('(max-width: 900px)').matches && !submenu.classList.contains('open')) {
+          event.preventDefault();
+          submenu.classList.add('open');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+    document.querySelector('#year').textContent = new Date().getFullYear();
+    const phoneTrigger = document.querySelector('.phone-trigger');
+    const phoneDropdown = document.querySelector('#phone-dropdown');
+    phoneTrigger.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const opening = phoneDropdown.hidden;
+      phoneDropdown.hidden = !opening;
+      phoneTrigger.setAttribute('aria-expanded', String(opening));
+    });
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.phone-menu')) {
+        phoneDropdown.hidden = true;
+        phoneTrigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !phoneDropdown.hidden) {
+        phoneDropdown.hidden = true;
+        phoneTrigger.setAttribute('aria-expanded', 'false');
+        phoneTrigger.focus();
+      }
+    });
+    const backToTop = document.querySelector('#back-to-top');
+    window.addEventListener('scroll', () => backToTop.classList.toggle('show', window.scrollY > 300));
+  </script>
+    <script src="../../datos/monotributo.js"></script>
+  <script src="../../datos/intereses-arca.js"></script>
+  <script>
+/* Calculadoras del estudio: lógica pura (sin pantalla), para poder probarla */
+var Calc = (function () {
+  var DIA = 86400000;
+  function fecha(s) { var p = String(s).split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); }
+  function iso(t) { return new Date(t).toISOString().slice(0, 10); }
+  function diasEntre(a, b) { return Math.round((fecha(b) - fecha(a)) / DIA); }
+  function r2(x) { return Math.round(x * 100) / 100; }
+  function num(s) { var n = parseFloat(String(s).replace(/[^\d.,-]/g, '').replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : NaN; }
+
+  /* 1. Categoría de Monotributo: la del parámetro que dé más alto */
+  function monotributo(tabla, d) {
+    var cats = tabla.categorias, venta = d.actividad === 'venta';
+    var limite = function (txt) { var n = parseFloat(String(txt).replace(/[^\d]/g, '')); return isFinite(n) ? n : Infinity; };
+    var buscar = function (valor, campo, esTexto) {
+      if (!(valor > 0)) return 0;
+      for (var i = 0; i < cats.length; i++) { var tope = esTexto ? limite(cats[i][campo]) : Number(cats[i][campo]); if (valor <= tope) return i; }
+      return cats.length; // supera la última
+    };
+    var motivos = [
+      { p: 'Ingresos brutos de los últimos 12 meses', i: buscar(d.ingresos, 'ingresos') },
+      { p: 'Superficie afectada', i: buscar(d.superficie, 'superficie', true) },
+      { p: 'Energía eléctrica consumida', i: buscar(d.energia, 'energia', true) },
+      { p: 'Alquileres devengados', i: buscar(d.alquileres, 'alquileres') }
+    ];
+    var max = motivos.reduce(function (m, x) { return x.i > m.i ? x : m; }, motivos[0]);
+    if (max.i >= cats.length) return { excluido: true, motivo: max.p };
+    var c = cats[max.i];
+    return { excluido: false, categoria: c.categoria, motivo: max.p, cuota: venta ? c.totalVentas : c.totalServicios, tope: c.ingresos };
+  }
+
+  /* 2. Intereses resarcitorios de ARCA: tasa diaria de cada tramo por los días de mora */
+  function intereses(tasas, importe, vto, pago) {
+    var desde = fecha(vto) + DIA, hasta = fecha(pago); // desde el día siguiente al vencimiento hasta el día del pago
+    if (!(importe > 0) || hasta < desde) return { dias: 0, interes: 0, total: r2(importe || 0), tramos: [] };
+    var tramos = [], interes = 0;
+    tasas.forEach(function (t) {
+      var a = Math.max(desde, fecha(t.desde)), b = Math.min(hasta, t.hasta ? fecha(t.hasta) : hasta);
+      if (b < a) return;
+      var dias = Math.round((b - a) / DIA) + 1, monto = importe * t.resarcDia / 100 * dias;
+      interes += monto; tramos.push({ desde: iso(a), hasta: iso(b), dias: dias, tasaMes: t.resarcMes, monto: r2(monto) });
+    });
+    tramos.sort(function (x, y) { return x.desde < y.desde ? -1 : 1; });
+    return { dias: Math.round((hasta - desde) / DIA) + 1, interes: r2(interes), total: r2(importe + interes), tramos: tramos };
+  }
+
+  /* 3. Aguinaldo (SAC): mitad de la mejor remuneración del semestre, proporcional a los días trabajados */
+  function semestre(anio, primero) { return primero ? [anio + '-01-01', anio + '-06-30'] : [anio + '-07-01', anio + '-12-31']; }
+  function aguinaldo(mejor, anio, primero, ingreso, egreso) {
+    var s = semestre(anio, primero), ini = s[0], fin = s[1];
+    if (ingreso && ingreso > ini) ini = ingreso;
+    if (egreso && egreso < fin) fin = egreso;
+    var total = diasEntre(s[0], s[1]) + 1, trab = Math.max(0, diasEntre(ini, fin) + 1);
+    return { dias: trab, diasSemestre: total, sac: r2(mejor / 2 * trab / total) };
+  }
+
+  /* 4. Vacaciones (LCT arts. 150 y 155): días según antigüedad; cada día vale el sueldo / 25 */
+  function diasVacaciones(anios) { return anios < 5 ? 14 : anios < 10 ? 21 : anios < 20 ? 28 : 35; }
+  function vacaciones(sueldo, anios) { var d = diasVacaciones(anios); return { dias: d, valorDia: r2(sueldo / 25), total: r2(sueldo / 25 * d) }; }
+
+  /* 5. Sueldo en mano: descuentos de ley del empleado (sin Ganancias) */
+  function neto(bruto, sindicalPct) {
+    var j = r2(bruto * 0.11), p = r2(bruto * 0.03), os = r2(bruto * 0.03), sind = r2(bruto * (sindicalPct || 0) / 100);
+    return { jubilacion: j, pami: p, obraSocial: os, sindical: sind, neto: r2(bruto - j - p - os - sind) };
+  }
+
+  /* 6. Indemnización por despido sin causa (LCT arts. 245, 231, 232, 233, 156 y SAC) — estimación */
+  function antiguedad(ingreso, egreso) {
+    var a = new Date(fecha(ingreso)), b = new Date(fecha(egreso));
+    var meses = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth()) - (b.getUTCDate() < a.getUTCDate() ? 1 : 0);
+    return { anios: Math.floor(meses / 12), meses: meses % 12, totalMeses: meses };
+  }
+  function indemnizacion(mejor, ingreso, egreso, conPreaviso) {
+    var ant = antiguedad(ingreso, egreso);
+    var aniosInd = Math.max(1, ant.anios + (ant.meses > 3 ? 1 : 0));
+    var art245 = r2(mejor * aniosInd);
+    var preavisoMeses = ant.totalMeses < 3 ? 0.5 : ant.anios < 5 ? 1 : 2; // período de prueba: 15 días
+    var preaviso = conPreaviso ? 0 : r2(mejor * preavisoMeses);
+    var e = new Date(fecha(egreso)), finMes = new Date(Date.UTC(e.getUTCFullYear(), e.getUTCMonth() + 1, 0));
+    var diasMes = finMes.getUTCDate(), restan = diasMes - e.getUTCDate();
+    var integracion = conPreaviso || ant.totalMeses < 3 ? 0 : r2(mejor / diasMes * restan);
+    var sacSobre = r2((preaviso + integracion) / 12);
+    var anio = e.getUTCFullYear(), primero = e.getUTCMonth() < 6;
+    var sac = aguinaldo(mejor, anio, primero, ingreso, egreso).sac;
+    var inicioAnio = anio + '-01-01', desdeVac = ingreso > inicioAnio ? ingreso : inicioAnio;
+    var diasTrab = diasEntre(desdeVac, egreso) + 1;
+    var diasVac = r2(diasVacaciones(ant.anios) * diasTrab / 365);
+    var vac = r2(mejor / 25 * diasVac), sacVac = r2(vac / 12);
+    var items = [
+      ['Indemnización por antigüedad (art. 245)', art245, aniosInd + (aniosInd === 1 ? ' sueldo' : ' sueldos')],
+      ['Preaviso (art. 232)', preaviso, conPreaviso ? 'se otorgó' : preavisoMeses === 0.5 ? '15 días' : preavisoMeses + (preavisoMeses === 1 ? ' mes' : ' meses')],
+      ['Integración del mes de despido (art. 233)', integracion, restan + ' días'],
+      ['SAC sobre preaviso e integración', sacSobre, ''],
+      ['SAC proporcional', sac, ''],
+      ['Vacaciones no gozadas proporcionales (art. 156)', vac, diasVac + ' días'],
+      ['SAC sobre vacaciones', sacVac, '']
+    ];
+    return { antiguedad: ant, items: items, total: r2(items.reduce(function (s, x) { return s + x[1]; }, 0)) };
+  }
+
+  return { num: num, monotributo: monotributo, intereses: intereses, aguinaldo: aguinaldo, vacaciones: vacaciones, neto: neto, indemnizacion: indemnizacion, diasVacaciones: diasVacaciones };
+})();
+
+    // Pantalla de las calculadoras (la cuenta está en Calc, arriba)
+    (function () {
+      const D = window.DATOS || {};
+      const pesos = (n) => (n < 0 ? '− ' : '') + '$ ' + Math.abs(Number(n)).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const fAR = (f) => f.split('-').reverse().join('/');
+      const WA = 'https://wa.me/5493464697225?text=';
+      const consulta = (tema) => `<p class="consulta">¿Querés que lo revisemos para tu caso? <a href="${WA + encodeURIComponent('Hola, quiero consultar sobre ' + tema + '.')}" target="_blank" rel="noopener noreferrer">Escribinos por WhatsApp</a>.</p>`;
+      const tabla = (filas, total, etiqueta = 'Total') => `<table><tbody>${filas.map((f) => `<tr><td>${f[0]}${f[2] ? ` <small>(${f[2]})</small>` : ''}</td><td class="num">${pesos(f[1])}</td></tr>`).join('')}${total != null ? `<tr class="total"><td>${etiqueta}</td><td class="num">${pesos(total)}</td></tr>` : ''}</tbody></table>`;
+      const anioInput = document.querySelector('[data-calc="aguinaldo"] [name="anio"]');
+      const hoy = new Date();
+      anioInput.value = hoy.getFullYear();
+      document.querySelector('[data-calc="aguinaldo"] [name="semestre"]').value = hoy.getMonth() < 6 ? '1' : '2';
+      document.querySelector('[data-calc="intereses"] [name="pago"]').value = hoy.toISOString().slice(0, 10);
+
+      const calcular = {
+        monotributo(v) {
+          if (!D.monotributo) return '<p class="error">No se pudieron cargar las categorías vigentes. Probá de nuevo más tarde.</p>';
+          const r = Calc.monotributo(D.monotributo, { ingresos: Calc.num(v.ingresos), actividad: v.actividad, superficie: Calc.num(v.superficie), energia: Calc.num(v.energia), alquileres: Calc.num(v.alquileres) });
+          if (r.excluido) return `<p class="grande">Superás la última categoría</p><p>Por: ${r.motivo}. Con esos valores no podés seguir en el Monotributo y tendrías que pasar al Régimen General.</p>` + consulta('el pase al Régimen General');
+          return `<p class="grande">Categoría ${r.categoria}</p><p>Cuota mensual: <b>${pesos(r.cuota)}</b> (impuesto integrado, jubilación y obra social).</p><p>Define la categoría: ${r.motivo}. Tope de ingresos de la categoría: ${pesos(r.tope)} al año. Valores vigentes desde el ${D.monotributo.vigencia}.</p>` + consulta('mi categoría de Monotributo');
+        },
+        intereses(v) {
+          if (!D['intereses-arca']) return '<p class="error">No se pudieron cargar las tasas de ARCA. Probá de nuevo más tarde.</p>';
+          if (v.pago <= v.vto) return '<p>Si pagás hasta el día del vencimiento no corresponden intereses.</p>';
+          const r = Calc.intereses(D['intereses-arca'].tasas, Calc.num(v.importe), v.vto, v.pago);
+          return `<p class="grande">${pesos(r.interes)} de intereses</p><p>Total a pagar: <b>${pesos(r.total)}</b> por ${r.dias} días de atraso.</p>`
+            + `<table><thead><tr><th>Período</th><th class="num">Días</th><th class="num">Tasa mensual</th><th class="num">Interés</th></tr></thead><tbody>${r.tramos.map((t) => `<tr><td>${fAR(t.desde)} al ${fAR(t.hasta)}</td><td class="num">${t.dias}</td><td class="num">${String(t.tasaMes).replace('.', ',')}%</td><td class="num">${pesos(t.monto)}</td></tr>`).join('')}</tbody></table>`
+            + consulta('intereses de ARCA');
+        },
+        aguinaldo(v) {
+          const r = Calc.aguinaldo(Calc.num(v.mejor), +v.anio, v.semestre === '1', v.ingreso || null, v.egreso || null);
+          return `<p class="grande">${pesos(r.sac)}</p><p>${r.dias === r.diasSemestre ? 'Semestre completo.' : `Proporcional a ${r.dias} de ${r.diasSemestre} días del semestre.`} Es el importe bruto: sobre él se descuentan los aportes (17%).</p>` + consulta('el aguinaldo');
+        },
+        vacaciones(v) {
+          const r = Calc.vacaciones(Calc.num(v.sueldo), +v.anios);
+          return `<p class="grande">${r.dias} días · ${pesos(r.total)}</p><p>Cada día se paga ${pesos(r.valorDia)} (sueldo dividido 25). Importe bruto, antes de los descuentos. Si en el año trabajaste menos de la mitad de los días hábiles, corresponde 1 día de vacaciones cada 20 trabajados.</p>` + consulta('las vacaciones');
+        },
+        neto(v) {
+          const r = Calc.neto(Calc.num(v.bruto), (parseFloat(String(v.sindical).replace(',', '.')) || 0));
+          const filas = [['Jubilación (11%)', -r.jubilacion], ['PAMI - ley 19.032 (3%)', -r.pami], ['Obra social (3%)', -r.obraSocial]];
+          if (r.sindical) filas.push(['Cuota sindical', -r.sindical]);
+          return `<p class="grande">${pesos(r.neto)} en mano</p>` + tabla([['Sueldo bruto', Calc.num(v.bruto)]].concat(filas), r.neto, 'Sueldo en mano') + '<p>No incluye la retención de Ganancias, que solo corresponde a sueldos altos.</p>' + consulta('mi sueldo');
+        },
+        indemnizacion(v) {
+          if (v.egreso <= v.ingreso) return '<p class="error">La fecha de despido tiene que ser posterior a la de ingreso.</p>';
+          const r = Calc.indemnizacion(Calc.num(v.mejor), v.ingreso, v.egreso, v.preaviso === 'on');
+          const a = r.antiguedad;
+          return `<p class="grande">${pesos(r.total)}</p><p>Antigüedad: ${a.anios} ${a.anios === 1 ? 'año' : 'años'} y ${a.meses} ${a.meses === 1 ? 'mes' : 'meses'}.</p>` + tabla(r.items.filter((x) => x[1] > 0), r.total)
+            + '<p>Estimación de los rubros principales. No incluye los topes del convenio, multas ni otros conceptos que dependen de cada caso.</p>' + consulta('una indemnización por despido');
+        },
+      };
+
+      document.querySelectorAll('form.calc').forEach((form) => {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const valores = Object.fromEntries(new FormData(form));
+          const salida = form.querySelector('.resultado');
+          const montoMal = [...form.querySelectorAll('input[inputmode="decimal"][required]')].some((i) => !(Calc.num(i.value) > 0));
+          salida.innerHTML = montoMal ? '<p class="error">Revisá los importes: tienen que ser números mayores a cero.</p>' : calcular[form.dataset.calc](valores);
+          salida.hidden = false;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
