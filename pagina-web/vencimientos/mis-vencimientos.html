@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tus vencimientos impositivos del mes según la terminación de tu CUIT: Monotributo, IVA, Autónomos, cargas sociales, Ganancias, Bienes Personales y Convenio Multilateral. Con recordatorio en Google Calendar.">
+  <link rel="canonical" href="https://estudioquacquarini.com.ar/vencimientos/mis-vencimientos.html">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Estudio José A. Quacquarini y Asoc.">
+  <meta property="og:title" content="Mis vencimientos del mes | Estudio José A. Quacquarini y Asoc.">
+  <meta property="og:description" content="Tus vencimientos impositivos del mes según la terminación de tu CUIT: Monotributo, IVA, Autónomos, cargas sociales, Ganancias, Bienes Personales y Convenio Multilateral. Con recordatorio en Google Calendar.">
+  <meta property="og:url" content="https://estudioquacquarini.com.ar/vencimientos/mis-vencimientos.html">
+  <meta property="og:image" content="https://estudioquacquarini.com.ar/img/logo.png">
+  <meta property="og:image:alt" content="Logo del Estudio José A. Quacquarini y Asoc.">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="../img/logo.png">
+  <title>Mis vencimientos del mes | Estudio José A. Quacquarini y Asoc.</title>
+  <link rel="stylesheet" href="../css/estilos.css">
+  <script src="../js/tema.js"></script>
+  <style>
+
+    /* Página Mis vencimientos */
+    .titulo-seccion { font:500 1.6rem Georgia,serif; color:var(--olive-dark); border-bottom:2px solid var(--gold); padding-bottom:4px; margin:34px 0 8px; }
+    .resumen p + p { margin-top:10px; }
+    .enlaces { display:flex; flex-wrap:wrap; gap:10px 14px; margin:18px 0 6px; }
+    .enlaces a { display:inline-block; padding:8px 16px; border-radius:3px; background:var(--olive-dark); color:#fff !important; font-weight:bold; font-size:.88rem; text-decoration:none; }
+    .enlaces a:hover, .enlaces a:focus-visible { background:var(--olive); }
+    .tabla-mono table { min-width:640px; }
+    .tabla-mono th { text-align:right; }
+    .tabla-mono th:first-child, .tabla-mono th[colspan] { text-align:center; }
+    .tabla-mono td { text-align:right; }
+    .tabla-mono td.cat { text-align:center; font-weight:bold; color:var(--olive-dark); font-size:1rem; }
+    .tabla-mono td.total { font-weight:bold; }
+    .tabla-mono thead tr + tr th { font-weight:normal; }
+    .referencias { font-size:.84rem; color:var(--muted); }
+    .referencias p { margin:12px 0 4px; }
+    .referencias ul { margin:0; padding-left:20px; }
+    .referencias li { margin:2px 0; }
+   .page-hero { min-height: 300px; }
+    .page-hero .hero-inner { padding: 60px 22px; }
+    .nav-dropdown > .nav-dropdown-trigger[aria-current="page"] { color: var(--olive); }
+    .wrap { max-width:var(--max); margin:auto; padding:50px 22px 10px; }
+    .wrap h2 { font:500 1.9rem Georgia,serif; margin:0 0 18px; }
+    .wrap a { color:var(--olive-dark); }
+    h3.sub { font-size:1rem; text-align:center; margin:30px 0 8px; color:var(--ink); }
+    .resumen { background:var(--cream); border-left:4px solid var(--gold); padding:20px 24px; }
+    .resumen h3 { margin:0 0 8px; text-transform:uppercase; font-size:1rem; }
+    .resumen p { margin:0; }
+    .tabla-wrap { overflow-x:auto; border:1px solid var(--line); margin:12px 0 8px; }
+    table { border-collapse:collapse; width:100%; min-width:950px; font-size:.86rem; }
+    th { background:#efeddc; color:var(--olive-dark); text-align:left; padding:10px; font-size:.8rem; }
+    td { padding:9px 10px; border-top:1px solid var(--line); white-space:nowrap; font-variant-numeric:tabular-nums; }
+    tbody tr:nth-child(even) td { background:#fbfaf5; }
+    td.anio, td.var { font-weight:bold; }
+    td.sd { color:var(--muted); }
+    .fuente { font-size:.8rem; color:var(--muted); margin:0 0 36px; }
+    .chart-box { border:1px solid var(--line); padding:14px; height:420px; position:relative; margin-bottom:10px; }
+    .aviso { font-size:.82rem; color:var(--muted); }
+    .nota-tabla { font-size:.8rem; color:var(--muted); margin:0 0 8px; }
+    .sin-datos { display:grid; place-items:center; height:100%; text-align:center; color:var(--muted); }
+    main { padding-bottom:40px; }
+    .back-to-top { position: fixed; right: 26px; bottom: 26px; z-index: 30; width: 45px; height: 45px; display: grid; place-items: center; border-radius: 3px; background: var(--olive-dark); color: #fff; font-size: 1.2rem; text-decoration: none; opacity: 0; visibility: hidden; transition: .2s; }
+    .back-to-top.show { opacity: 1; visibility: visible; }
+    .back-to-top:hover { background: var(--olive); }
+    @media (max-width: 600px) {
+      .page-hero { min-height: 240px; }
+      .page-hero .hero-inner { padding: 45px 20px; }
+      .chart-box { height:320px; }
+      .back-to-top { right: 16px; bottom: 16px; }
+    }
+  
+    /* Calculadoras */
+    .indice-calc { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; margin:22px 0 10px; }
+    .indice-calc a { display:block; padding:14px 16px; border:1px solid var(--line); border-radius:4px; text-decoration:none; background:#fff; }
+    .indice-calc a:hover, .indice-calc a:focus-visible { border-color:var(--gold); background:var(--cream); }
+    .indice-calc b { display:block; color:var(--olive-dark); }
+    .indice-calc span { font-size:.84rem; color:var(--muted); }
+    .calc { border:1px solid var(--line); border-radius:4px; padding:22px 24px; margin:14px 0 8px; scroll-margin-top:110px; }
+    .calc > p { margin:0 0 14px; color:var(--muted); font-size:.92rem; }
+    .campos { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px 18px; }
+    .campos label { display:flex; flex-direction:column; gap:5px; font-size:.84rem; font-weight:bold; color:var(--olive-dark); }
+    .campos label.chk { flex-direction:row; align-items:center; gap:8px; font-weight:normal; color:var(--ink); }
+    .campos input, .campos select { font:inherit; font-weight:normal; padding:9px 10px; border:1px solid #d8d6c6; border-radius:3px; background:#fff; color:var(--ink); }
+    .campos input:focus, .campos select:focus { outline:2px solid var(--gold); border-color:var(--gold); }
+    .calc button.calcular { margin-top:16px; padding:11px 22px; border:0; border-radius:3px; background:var(--olive-dark); color:#fff; font:bold .92rem Arial,sans-serif; cursor:pointer; }
+    .calc button.calcular:hover, .calc button.calcular:focus-visible { background:var(--olive); }
+    .resultado { margin-top:16px; background:var(--cream); border-left:4px solid var(--gold); padding:16px 20px; }
+    .resultado[hidden] { display:none; }
+    .resultado .grande { font:500 1.7rem Georgia,serif; color:var(--olive-dark); margin:0; }
+    .resultado p { margin:6px 0 0; }
+    .resultado table { min-width:0; margin-top:10px; background:#fff; }
+    .resultado td.num, .resultado th.num { text-align:right; }
+    .resultado tr.total td { font-weight:bold; border-top:2px solid var(--gold); }
+    .resultado .error { color:#9b2c22; font-weight:bold; }
+    .consulta { margin-top:12px; font-size:.88rem; }
+    .legal { font-size:.8rem; color:var(--muted); margin:28px 0 0; }
+    html[data-theme="dark"] .indice-calc a, html[data-theme="dark"] .campos input, html[data-theme="dark"] .campos select, html[data-theme="dark"] .resultado table { background:#23251d !important; color:var(--ink) !important; }
+    html[data-theme="dark"] .resultado { background:#2b2d24 !important; }
+  
+    /* Mis vencimientos */
+    .filtros { border:1px solid var(--line); border-radius:4px; padding:20px 22px; margin:22px 0 10px; }
+    .filtros .campos { grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); }
+    .impuestos { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:14px; }
+    .impuestos label { display:flex; align-items:center; gap:7px; font-size:.88rem; }
+    .lista-venc { list-style:none; padding:0; margin:18px 0 0; }
+    .lista-venc li { display:grid; grid-template-columns:92px 1fr auto; gap:6px 16px; align-items:center; padding:13px 6px; border-bottom:1px solid var(--line); }
+    .lista-venc .dia { text-align:center; line-height:1.15; }
+    .lista-venc .dia b { display:block; font:500 1.8rem Georgia,serif; color:var(--olive-dark); }
+    .lista-venc .dia small { color:var(--muted); font-size:.78rem; text-transform:uppercase; }
+    .lista-venc .que b { display:block; }
+    .lista-venc .que span { font-size:.85rem; color:var(--muted); }
+    .lista-venc .estado { font-size:.78rem; font-weight:bold; padding:3px 9px; border-radius:99px; background:#e3f1e6; color:#2c6b3a; white-space:nowrap; }
+    .lista-venc .estado.hoy, .lista-venc .estado.pronto { background:#fbf0d9; color:#6d4c12; }
+    .lista-venc .estado.paso { background:#eeede6; color:var(--muted); }
+    .lista-venc li.vencido .que, .lista-venc li.vencido .dia { opacity:.55; }
+    .lista-venc .cal { grid-column:2 / 4; font-size:.82rem; }
+    .acciones-venc { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+    .acciones-venc button, .acciones-venc a { padding:10px 18px; border:0; border-radius:3px; background:var(--olive-dark); color:#fff !important; font:bold .88rem Arial,sans-serif; cursor:pointer; text-decoration:none; }
+    .acciones-venc button:hover, .acciones-venc a:hover { background:var(--olive); }
+    .vacio { padding:18px; color:var(--muted); }
+    @media (max-width:600px) { .lista-venc li { grid-template-columns:70px 1fr; } .lista-venc .estado { grid-column:2; justify-self:start; } .lista-venc .cal { grid-column:2; } }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-info">
+        <strong>Estudio Contable José A. Quacquarini y Asoc.</strong>
+      </div>
+      <div class="topbar-icons" aria-label="Datos de contacto">
+        <div class="phone-menu">
+          <button class="phone-trigger" type="button" aria-label="Elegir un teléfono" aria-expanded="false" aria-controls="phone-dropdown">
+            <img src="../img/icono-telefono.png" alt="Teléfono" title="Elegir teléfono para WhatsApp">
+          </button>
+          <div class="phone-dropdown" id="phone-dropdown" hidden>
+            <span class="phone-dropdown-title">Contactanos por WhatsApp</span>
+            <a href="https://wa.me/5493464697225" target="_blank" rel="noopener noreferrer">+54 9 3464 69-7225 <small>(Estudio Pujato)</small></a>
+            <a href="https://wa.me/543464553622" target="_blank" rel="noopener noreferrer">+54 3464 55 3622 <small>(Estudio Rosario)</small></a>
+          </div>
+        </div>
+        <a class="email-link" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=contacto@estudioquacquarini.com.ar" target="_blank" rel="noopener noreferrer" aria-label="Escribir un correo al estudio">
+                  <img class="email-icon" src="../img/icono-correo.png" alt="Correo electrónico" title="Correo electrónico">
+        </a>
+        <a class="instagram-link" href="https://www.instagram.com/estudioquacquarini?exln=Z20ycTY2a3ZybGp0" target="_blank" rel="noopener noreferrer" aria-label="Visitar Instagram del estudio" title="Instagram del estudio">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="2"/>
+            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/>
+            <circle cx="17.5" cy="6.7" r="1.2" fill="currentColor"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Inicio - Estudio José A. Quacquarini y Asociados">
+        <img src="../img/logo.png" width="67" height="67" alt="Logo del Estudio José A. Quacquarini y Asociados">
+        <span class="brand-name">
+          <strong>Estudio José A. Quacquarini y Asoc.</strong>
+          <span>Estudio Contable</span>
+        </span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="main-nav">☰ Menú</button>
+      <nav id="main-nav" aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a>
+        <div class="nav-dropdown" id="estudio-nav-dropdown">
+          <a class="nav-dropdown-trigger" href="../estudio/index.html" aria-haspopup="true" aria-expanded="false">El Estudio <span aria-hidden="true"></span></a>
+          <div class="nav-dropdown-menu" aria-label="Secciones de El Estudio">
+            <a href="../estudio/index.html">El Estudio</a>
+            <a href="../estudio/opcion-2.html">¿Qué nos diferencia?</a>
+            <a href="../documentos/folleto-quacquarini.pdf" target="_blank" rel="noopener noreferrer">Folleto Institucional</a>
+            <a href="../estudio/opcion-4.html">Unite a Estudio Contable José A. Quacquarini y Asoc.</a>
+            <a href="../novedades/index.html">Novedades</a>
+          </div>
+        </div>
+        <div class="nav-dropdown" id="servicios-nav-dropdown">
+          <a class="nav-dropdown-trigger" href="../servicios/index.html" aria-haspopup="true" aria-expanded="false">Servicios <span aria-hidden="true"></span></a>
+          <div class="nav-dropdown-menu" aria-label="Opciones de Servicios">
+            <a href="../servicios/index.html">Servicios</a>
+            <a href="../servicios/opcion-2.html">¿Necesitás un crédito para tu empresa?</a>
+            <a href="../servicios/opcion-3.html">¿Por qué contratarnos?</a>
+          </div>
+        </div>
+        <a href="../novedades/index.html">Novedades</a>
+        <div class="nav-dropdown" id="datos-nav-dropdown">
+          <a class="nav-dropdown-trigger" href="../datos-utiles/index.html" aria-haspopup="true" aria-expanded="false">Datos Útiles <span aria-hidden="true"></span></a>
+          <div class="nav-dropdown-menu" aria-label="Opciones de Datos Útiles">
+            <a href="../datos-utiles/index.html">Datos Útiles</a>
+            <div class="nav-submenu">
+              <a class="nav-submenu-trigger" role="button" tabindex="0" style="cursor:pointer" aria-haspopup="true" aria-expanded="false">Indicadores económicos</a>
+              <div class="nav-flyout" aria-label="Indicadores económicos">
+                <a href="../datos-utiles/inflacion.html">Inflación</a>
+                <a href="../datos-utiles/dolar.html">Cotización del dólar</a>
+                <a href="../datos-utiles/salarios-ripte.html">Índice de salarios + Índice RIPTE</a>
+                <a href="../datos-utiles/salario-minimo.html">Salario mínimo, vital y móvil</a>
+                <a href="../datos-utiles/comparacion-indices.html">Comparación Índices</a>
+              </div>
+            </div>
+            <div class="nav-submenu">
+              <a class="nav-submenu-trigger" role="button" tabindex="0" style="cursor:pointer" aria-haspopup="true" aria-expanded="false">Vencimientos</a>
+              <div class="nav-flyout" aria-label="Vencimientos">
+                <a href="../vencimientos/mis-vencimientos.html"><b>Mis vencimientos del mes</b></a>
+                <a href="../vencimientos/autonomos.html">Autónomos</a>
+                <a href="../vencimientos/monotributo.html">Monotributo</a>
+                <a href="../vencimientos/iva.html">IVA | Libro IVA Digital</a>
+                <a href="../vencimientos/convenio-multilateral.html">Convenio Multilateral | Ingresos Brutos</a>
+                <a href="../vencimientos/servicio-domestico.html">Cargas Sociales | Servicio Doméstico</a>
+                <a href="../vencimientos/relacion-dependencia.html">Cargas Sociales | Relación de Dependencia</a>
+                <a href="../vencimientos/ganancias-humanas.html">Ganancias | Personas Humanas</a>
+                <a href="../vencimientos/ganancias-juridicas.html">Ganancias | Personas Jurídicas</a>
+                <a href="../vencimientos/retenciones-sicore.html">Retenciones | SICORE</a>
+              </div>
+            </div>
+            <a href="../datos-utiles/feriados.html">Feriados</a>
+            <a href="../datos-utiles/categorias-monotributo.html">Categorías de Monotributo</a>
+            <a href="../datos-utiles/tabla-autonomos.html">Tabla de Autónomos</a>
+            <a href="../datos-utiles/tabla-ganancias.html">Tabla Ganancias, Deducciones y Retenciones</a>
+            <a href="../datos-utiles/tabla-bienes-personales.html">Tabla Bienes Personales</a>
+            <a href="../datos-utiles/intereses-afip.html">Intereses ARCA</a>
+            <a href="../datos-utiles/regimen-iibb.html">Rég. Simpl. IIBB Santa Fe</a>
+            <a href="../datos-utiles/leyes-resoluciones.html">Leyes y Resoluciones</a>
+            <a href="../datos-utiles/glosario.html">Glosario</a>
+          </div>
+        </div>
+        <a href="../calculadoras/index.html">Calculadoras</a>
+        <a href="../contacto/index.html">Contacto</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero page-hero" id="inicio">
+      <div class="hero-inner">
+        <span class="eyebrow">Estudio contable · Desde 1998</span>
+        <h1>Mis vencimientos del mes</h1>
+        <p>Elegí la terminación de tu CUIT y los impuestos que pagás: te mostramos solo tus fechas, para agendarlas en el celular.</p>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <form class="filtros" id="filtros">
+        <div class="campos">
+          <label>Último número de tu CUIT<select name="digito">
+            <option value="">Elegí</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option>
+          </select></label>
+          <label>Mes<select name="mes"></select></label>
+        </div>
+        <div class="impuestos" id="impuestos" aria-label="Impuestos"></div>
+      </form>
+
+      <ul class="lista-venc" id="lista" aria-live="polite"></ul>
+      <div class="acciones-venc" id="acciones" hidden>
+        <button type="button" id="bajarIcs">Agregar todos al calendario del celular</button>
+      </div>
+
+      <p class="legal">Fechas oficiales que publica ARCA (y la Comisión Arbitral para el Convenio Multilateral), actualizadas todos los días. Si un vencimiento cae en un día no hábil, rige la fecha que figura acá. Para más detalle, mirá las páginas de <a href="autonomos.html">vencimientos por impuesto</a> o <a href="../contacto/index.html">consultanos</a>.</p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img src="../img/logo.png" alt="" width="48" height="48" loading="lazy" decoding="async">
+        <div><strong>Estudio José A. Quacquarini y Asoc.</strong><span>Trayectoria profesional desde 1998</span></div>
+      </div>
+      <div class="footer-links">
+        <a href="../index.html">Inicio</a><a href="../estudio/index.html">El Estudio</a><a href="../servicios/index.html">Servicios</a><a href="../contacto/index.html">Contacto</a>
+      </div>
+      <div class="copyright">© <span id="year">2026</span> Estudio José A. Quacquarini y Asoc.</div>
+    </div>
+  </footer>
+
+  <a class="back-to-top" id="back-to-top" href="#inicio" aria-label="Volver arriba">↑</a>
+
+  <script>
+    const toggle = document.querySelector('.menu-toggle');
+    const nav = document.querySelector('#main-nav');
+    toggle.addEventListener('click', () => {
+      const opened = nav.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', String(opened));
+    });
+    nav.querySelectorAll('a:not(.nav-dropdown-trigger):not(.nav-submenu-trigger)').forEach(link => link.addEventListener('click', () => {
+      nav.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    }));
+    const dropdowns = [
+      document.querySelector('#estudio-nav-dropdown'),
+      document.querySelector('#servicios-nav-dropdown'),
+      document.querySelector('#datos-nav-dropdown')
+    ];
+    dropdowns.forEach((dropdown) => {
+      const trigger = dropdown.querySelector('.nav-dropdown-trigger');
+      trigger.addEventListener('click', (event) => {
+        // En pantallas táctiles, el primer toque abre el menú; el siguiente sigue el enlace principal.
+        if (window.matchMedia('(max-width: 900px)').matches && !dropdown.classList.contains('open')) {
+          event.preventDefault();
+          dropdown.classList.add('open');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+    document.addEventListener('click', (event) => {
+      dropdowns.forEach((dropdown) => {
+        if (!dropdown.contains(event.target)) {
+          dropdown.classList.remove('open');
+          dropdown.querySelector('.nav-dropdown-trigger').setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
+    document.querySelectorAll('.nav-submenu').forEach((submenu) => {
+      const trigger = submenu.querySelector('.nav-submenu-trigger');
+      trigger.addEventListener('click', (event) => {
+        // En pantallas táctiles, el primer toque abre el submenú; el siguiente sigue el enlace.
+        if (window.matchMedia('(max-width: 900px)').matches && !submenu.classList.contains('open')) {
+          event.preventDefault();
+          submenu.classList.add('open');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+    document.querySelector('#year').textContent = new Date().getFullYear();
+    const phoneTrigger = document.querySelector('.phone-trigger');
+    const phoneDropdown = document.querySelector('#phone-dropdown');
+    phoneTrigger.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const opening = phoneDropdown.hidden;
+      phoneDropdown.hidden = !opening;
+      phoneTrigger.setAttribute('aria-expanded', String(opening));
+    });
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.phone-menu')) {
+        phoneDropdown.hidden = true;
+        phoneTrigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !phoneDropdown.hidden) {
+        phoneDropdown.hidden = true;
+        phoneTrigger.setAttribute('aria-expanded', 'false');
+        phoneTrigger.focus();
+      }
+    });
+    const backToTop = document.querySelector('#back-to-top');
+    window.addEventListener('scroll', () => backToTop.classList.toggle('show', window.scrollY > 300));
+  </script>
+    <script src="../../datos/vencimientos.js"></script>
+  <script src="../../datos/convenio.js"></script>
+  <script>
+    // Vencimientos del mes según la terminación del CUIT, con los datos de datos/vencimientos.js y datos/convenio.js
+    (function () {
+      const D = window.DATOS || {};
+      const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+      // Todos los vencimientos en una lista: { impuesto, detalle, mes, grupos: { "0-1-2": "AAAA-MM-DD", ... } }
+      const todos = [];
+      Object.entries(D.vencimientos || {}).forEach(([clave, meses]) => {
+        const [impuesto, detalle] = clave.split(' | ');
+        Object.entries(meses).forEach(([mes, grupos]) => todos.push({ impuesto, detalle: detalle || '', mes, grupos }));
+      });
+      const conv = D.convenio || {};
+      Object.entries(conv.anticipos || {}).forEach(([mes, grupos]) => todos.push({ impuesto: 'Convenio Multilateral (SIFERE)', detalle: 'Anticipo mensual de Ingresos Brutos', mes, grupos }));
+      Object.entries(conv.anual || {}).forEach(([mes, fecha]) => todos.push({ impuesto: 'Convenio Multilateral (SIFERE)', detalle: 'Declaración jurada anual', mes, grupos: { Todos: fecha } }));
+
+      const fechaDe = (grupos, d) => {
+        for (const [k, f] of Object.entries(grupos)) if (/^tod/i.test(k) || k.split('-').includes(d)) return f;
+        return null;
+      };
+      const form = document.querySelector('#filtros'), lista = document.querySelector('#lista');
+      const impuestos = [...new Set(todos.map((x) => x.impuesto))].sort((a, b) => a.localeCompare(b, 'es'));
+      const hoy = new Date(); const hoyIso = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const meses = [...new Set(todos.map((x) => x.mes))].sort().filter((m) => m >= hoyIso.slice(0, 7) || m === [...new Set(todos.map((x) => x.mes))].sort().filter((x) => x <= hoyIso.slice(0, 7)).pop());
+
+      // Lo que eligió la última vez (en este navegador)
+      let guardado = {};
+      try { guardado = JSON.parse(localStorage.getItem('mis-vencimientos') || '{}'); } catch (e) {}
+      document.querySelector('#impuestos').innerHTML = impuestos.map((i) => `<label><input type="checkbox" name="imp" value="${i}" ${!guardado.imp || guardado.imp.includes(i) ? 'checked' : ''}> ${i}</label>`).join('');
+      meses.forEach((m) => form.mes.add(new Option(MESES[+m.slice(5) - 1].replace(/^./, (c) => c.toUpperCase()) + ' ' + m.slice(0, 4), m)));
+      form.mes.value = meses.includes(hoyIso.slice(0, 7)) ? hoyIso.slice(0, 7) : (meses[0] || '');
+      if (guardado.digito) form.digito.value = guardado.digito;
+
+      let actuales = [];
+      const titulo = (x) => x.impuesto + (x.detalle ? ' · ' + x.detalle : '');
+      const linkGoogle = (x) => {
+        const f = x.fecha.replace(/-/g, ''), sig = new Date(Date.UTC(+x.fecha.slice(0, 4), +x.fecha.slice(5, 7) - 1, +x.fecha.slice(8) + 1)).toISOString().slice(0, 10).replace(/-/g, '');
+        return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Vence: ' + titulo(x)) + '&dates=' + f + '/' + sig
+          + '&details=' + encodeURIComponent('Recordatorio de vencimiento. Estudio José A. Quacquarini y Asoc. · estudioquacquarini.com.ar');
+      };
+      function mostrar() {
+        const d = form.digito.value, mes = form.mes.value;
+        const elegidos = [...form.querySelectorAll('[name="imp"]:checked')].map((c) => c.value);
+        try { localStorage.setItem('mis-vencimientos', JSON.stringify({ digito: d, imp: elegidos })); } catch (e) {}
+        document.querySelector('#acciones').hidden = true;
+        if (!d) { lista.innerHTML = '<li class="vacio">Elegí el último número de tu CUIT para ver tus fechas.</li>'; return; }
+        actuales = todos.filter((x) => x.mes === mes && elegidos.includes(x.impuesto)).map((x) => ({ ...x, fecha: fechaDe(x.grupos, d) })).filter((x) => x.fecha)
+          .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.impuesto.localeCompare(b.impuesto));
+        if (!actuales.length) { lista.innerHTML = '<li class="vacio">No hay vencimientos publicados para ese mes con lo que elegiste. ARCA publica las fechas de cada mes a principios de ese mes.</li>'; return; }
+        lista.innerHTML = actuales.map((x) => {
+          const dt = new Date(x.fecha + 'T12:00:00'), faltan = Math.round((new Date(x.fecha + 'T00:00:00') - new Date(hoyIso + 'T00:00:00')) / 864e5);
+          const est = faltan < 0 ? ['paso', 'Ya venció'] : faltan === 0 ? ['hoy', 'Vence hoy'] : faltan <= 3 ? ['pronto', `Faltan ${faltan} ${faltan === 1 ? 'día' : 'días'}`] : ['', `Faltan ${faltan} días`];
+          return `<li class="${faltan < 0 ? 'vencido' : ''}"><div class="dia"><b>${dt.getDate()}</b><small>${DIAS[dt.getDay()]}</small></div>`
+            + `<div class="que"><b>${x.impuesto}</b><span>${x.detalle}</span></div><span class="estado ${est[0]}">${est[1]}</span>`
+            + (faltan >= 0 ? `<a class="cal" href="${linkGoogle(x)}" target="_blank" rel="noopener noreferrer">+ Agregar a Google Calendar</a>` : '') + '</li>';
+        }).join('');
+        document.querySelector('#acciones').hidden = !actuales.some((x) => x.fecha >= hoyIso);
+      }
+      // Archivo .ics: lo abren el calendario del celular, Outlook y Google Calendar
+      document.querySelector('#bajarIcs').addEventListener('click', () => {
+        const esc = (t) => t.replace(/[,;\\]/g, (c) => '\\' + c);
+        const ev = actuales.filter((x) => x.fecha >= hoyIso).map((x, i) => {
+          const f = x.fecha.replace(/-/g, ''), sig = new Date(Date.UTC(+x.fecha.slice(0, 4), +x.fecha.slice(5, 7) - 1, +x.fecha.slice(8) + 1)).toISOString().slice(0, 10).replace(/-/g, '');
+          return ['BEGIN:VEVENT', `UID:${f}-${i}-${form.digito.value}@estudioquacquarini.com.ar`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+            `DTSTART;VALUE=DATE:${f}`, `DTEND;VALUE=DATE:${sig}`, `SUMMARY:${esc('Vence: ' + titulo(x))}`,
+            'DESCRIPTION:Estudio José A. Quacquarini y Asoc. · estudioquacquarini.com.ar',
+            'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', `DESCRIPTION:${esc('Mañana vence: ' + titulo(x))}`, 'END:VALARM', 'END:VEVENT'].join('\r\n');
+        });
+        const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Estudio Quacquarini//Vencimientos//ES', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+        a.download = `vencimientos-${form.mes.value}-cuit-${form.digito.value}.ics`; a.click();
+      });
+      form.addEventListener('change', mostrar);
+      mostrar();
+    })();
+  </script>
+</body>
+</html>

@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Calculadoras gratuitas: categoría de Monotributo, intereses de ARCA por pago fuera de término, aguinaldo, vacaciones, sueldo en mano e indemnización por despido. Estudio José A. Quacquarini y Asoc.">
+  <meta name="description" content="Calculadoras gratuitas: categoría de Monotributo, intereses de ARCA por pago fuera de término, aguinaldo, vacaciones, sueldo en mano, Ganancias e indemnización por despido. Estudio José A. Quacquarini y Asoc.">
   <link rel="canonical" href="https://estudioquacquarini.com.ar/calculadoras/">
   <meta property="og:locale" content="es_AR">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Estudio José A. Quacquarini y Asoc.">
   <meta property="og:title" content="Calculadoras | Estudio José A. Quacquarini y Asoc.">
-  <meta property="og:description" content="Calculadoras gratuitas: categoría de Monotributo, intereses de ARCA por pago fuera de término, aguinaldo, vacaciones, sueldo en mano e indemnización por despido. Estudio José A. Quacquarini y Asoc.">
+  <meta property="og:description" content="Calculadoras gratuitas: categoría de Monotributo, intereses de ARCA por pago fuera de término, aguinaldo, vacaciones, sueldo en mano, Ganancias e indemnización por despido. Estudio José A. Quacquarini y Asoc.">
   <meta property="og:url" content="https://estudioquacquarini.com.ar/calculadoras/">
   <meta property="og:image" content="https://estudioquacquarini.com.ar/img/logo.png">
   <meta property="og:image:alt" content="Logo del Estudio José A. Quacquarini y Asoc.">
@@ -178,6 +178,7 @@
             <div class="nav-submenu">
               <a class="nav-submenu-trigger" role="button" tabindex="0" style="cursor:pointer" aria-haspopup="true" aria-expanded="false">Vencimientos</a>
               <div class="nav-flyout" aria-label="Vencimientos">
+                <a href="../vencimientos/mis-vencimientos.html"><b>Mis vencimientos del mes</b></a>
                 <a href="../vencimientos/autonomos.html">Autónomos</a>
                 <a href="../vencimientos/monotributo.html">Monotributo</a>
                 <a href="../vencimientos/iva.html">IVA | Libro IVA Digital</a>
@@ -211,7 +212,7 @@
       <div class="hero-inner">
         <span class="eyebrow">Estudio contable · Desde 1998</span>
         <h1>Calculadoras</h1>
-        <p>Hacé tus cuentas en un minuto: Monotributo, intereses de ARCA, aguinaldo, vacaciones, sueldo en mano e indemnización. Con los valores oficiales vigentes.</p>
+        <p>Hacé tus cuentas en un minuto: Monotributo, intereses de ARCA, aguinaldo, vacaciones, sueldo en mano, indemnización y Ganancias. Con los valores oficiales vigentes.</p>
       </div>
     </section>
 
@@ -228,6 +229,7 @@
         <a href="#vacaciones"><b>Vacaciones</b><span>Días que te corresponden y cuánto cobrás</span></a>
         <a href="#neto"><b>Sueldo en mano</b><span>Del sueldo bruto al neto</span></a>
         <a href="#indemnizacion"><b>Indemnización por despido</b><span>Estimación de lo que corresponde cobrar</span></a>
+        <a href="#ganancias"><b>Ganancias sobre el sueldo</b><span>Cuánto te retienen por mes</span></a>
       </nav>
 
       <h2 class="titulo-seccion" id="monotributo">Categoría de Monotributo</h2>
@@ -305,7 +307,22 @@
         <div class="resultado" hidden aria-live="polite"></div>
       </form>
 
-      <p class="legal">Los resultados son estimaciones con fines informativos y no reemplazan el asesoramiento profesional. No incluyen el impuesto a las Ganancias ni situaciones particulares del convenio colectivo de cada actividad. Para un cálculo exacto de tu caso, <a href="../contacto/index.html">contactanos</a>.</p>
+      <h2 class="titulo-seccion" id="ganancias">Ganancias sobre el sueldo</h2>
+      <form class="calc" data-calc="ganancias">
+        <p>Estimación del impuesto a las Ganancias para empleados en relación de dependencia, con la escala y las deducciones vigentes de ARCA. Toma 13 sueldos en el año (12 más el aguinaldo).</p>
+        <div class="campos">
+          <label>Sueldo bruto mensual ($)<input name="bruto" inputmode="decimal" required placeholder="Ej.: 4.000.000"></label>
+          <label>Año<select name="anio"></select></label>
+          <label>Hijos a cargo (menores de 18)<input name="hijos" type="number" min="0" max="15" value="0"></label>
+          <label>Cuota sindical (%)<input name="sindical" inputmode="decimal" placeholder="Opcional, ej.: 2"></label>
+          <label>Otras deducciones del año ($)<input name="otras" inputmode="decimal" placeholder="Opcional: alquiler, prepaga, etc."></label>
+          <label class="chk"><input name="conyuge" type="checkbox"> Cónyuge a cargo (sin ingresos)</label>
+        </div>
+        <button class="calcular" type="submit">Calcular</button>
+        <div class="resultado" hidden aria-live="polite"></div>
+      </form>
+
+      <p class="legal">Los resultados son estimaciones con fines informativos y no reemplazan el asesoramiento profesional. No contemplan situaciones particulares del convenio colectivo de cada actividad. Para un cálculo exacto de tu caso, <a href="../contacto/index.html">contactanos</a>.</p>
     </div>
   </main>
 
@@ -398,7 +415,9 @@
   </script>
     <script src="../../datos/monotributo.js"></script>
   <script src="../../datos/intereses-arca.js"></script>
+  <script src="../../datos/ganancias.js"></script>
   <script>
+/* Calculadoras del estudio: lógica pura (sin pantalla), para poder probarla */
 /* Calculadoras del estudio: lógica pura (sin pantalla), para poder probarla */
 var Calc = (function () {
   var DIA = 86400000;
@@ -498,7 +517,29 @@ var Calc = (function () {
     return { antiguedad: ant, items: items, total: r2(items.reduce(function (s, x) { return s + x[1]; }, 0)) };
   }
 
-  return { num: num, monotributo: monotributo, intereses: intereses, aguinaldo: aguinaldo, vacaciones: vacaciones, neto: neto, indemnizacion: indemnizacion, diasVacaciones: diasVacaciones };
+  /* 7. Ganancias sobre el sueldo (cuarta categoría, relación de dependencia) — estimación anual */
+  function ganancias(tabla, d) {
+    var anual = d.bruto * 13;                       // 12 sueldos + aguinaldo
+    var aportes = anual * 0.17 + anual * (d.sindicalPct || 0) / 100;
+    var ded = tabla.deducciones;
+    var familia = (d.conyuge ? ded.conyuge : 0) + (d.hijos || 0) * ded.hijo;
+    var items = [['Sueldo bruto anual (13 sueldos)', anual], ['Aportes (jubilación, PAMI, obra social' + (d.sindicalPct ? ', sindicato' : '') + ')', -aportes],
+      ['Mínimo no imponible', -ded.mni], ['Deducción especial (empleados)', -ded.especialApartado2]];
+    if (familia) items.push(['Cargas de familia', -familia]);
+    if (d.otras) items.push(['Otras deducciones', -d.otras]);
+    var neta = items.reduce(function (s, x) { return s + x[1]; }, 0);
+    var impuesto = 0, tramo = null;
+    if (neta > 0) {
+      for (var i = 0; i < tabla.escala.length; i++) {
+        var e = tabla.escala[i];
+        if (e.hasta == null || neta <= e.hasta) { impuesto = e.fijo + (neta - e.excedente) * e.alicuota / 100; tramo = e.alicuota; break; }
+      }
+    }
+    return { items: items.map(function (x) { return [x[0], r2(x[1])]; }), neta: r2(neta), impuesto: r2(impuesto), mensual: r2(impuesto / 12), tramo: tramo,
+      enMano: r2(d.bruto * (1 - 0.17 - (d.sindicalPct || 0) / 100) - impuesto / 12) };
+  }
+
+  return { ganancias: ganancias, num: num, monotributo: monotributo, intereses: intereses, aguinaldo: aguinaldo, vacaciones: vacaciones, neto: neto, indemnizacion: indemnizacion, diasVacaciones: diasVacaciones };
 })();
 
     // Pantalla de las calculadoras (la cuenta está en Calc, arriba)
@@ -509,6 +550,8 @@ var Calc = (function () {
       const WA = 'https://wa.me/5493464697225?text=';
       const consulta = (tema) => `<p class="consulta">¿Querés que lo revisemos para tu caso? <a href="${WA + encodeURIComponent('Hola, quiero consultar sobre ' + tema + '.')}" target="_blank" rel="noopener noreferrer">Escribinos por WhatsApp</a>.</p>`;
       const tabla = (filas, total, etiqueta = 'Total') => `<table><tbody>${filas.map((f) => `<tr><td>${f[0]}${f[2] ? ` <small>(${f[2]})</small>` : ''}</td><td class="num">${pesos(f[1])}</td></tr>`).join('')}${total != null ? `<tr class="total"><td>${etiqueta}</td><td class="num">${pesos(total)}</td></tr>` : ''}</tbody></table>`;
+      const selAnio = document.querySelector('[data-calc="ganancias"] [name="anio"]');
+      ((D.ganancias && D.ganancias.humanas) || []).forEach((x) => selAnio.add(new Option(x.anio, x.anio)));
       const anioInput = document.querySelector('[data-calc="aguinaldo"] [name="anio"]');
       const hoy = new Date();
       anioInput.value = hoy.getFullYear();
@@ -543,6 +586,14 @@ var Calc = (function () {
           const filas = [['Jubilación (11%)', -r.jubilacion], ['PAMI - ley 19.032 (3%)', -r.pami], ['Obra social (3%)', -r.obraSocial]];
           if (r.sindical) filas.push(['Cuota sindical', -r.sindical]);
           return `<p class="grande">${pesos(r.neto)} en mano</p>` + tabla([['Sueldo bruto', Calc.num(v.bruto)]].concat(filas), r.neto, 'Sueldo en mano') + '<p>No incluye la retención de Ganancias, que solo corresponde a sueldos altos.</p>' + consulta('mi sueldo');
+        },
+        ganancias(v) {
+          const G = D.ganancias && D.ganancias.humanas.find((x) => String(x.anio) === v.anio);
+          if (!G) return '<p class="error">No se pudieron cargar las tablas de Ganancias. Probá de nuevo más tarde.</p>';
+          const r = Calc.ganancias(G, { bruto: Calc.num(v.bruto), hijos: +v.hijos || 0, conyuge: v.conyuge === 'on', sindicalPct: parseFloat(String(v.sindical).replace(',', '.')) || 0, otras: Calc.num(v.otras) || 0 });
+          if (!(r.impuesto > 0)) return `<p class="grande">No paga Ganancias</p><p>Con ese sueldo y esas deducciones la ganancia sujeta a impuesto da cero, así que no corresponde retención.</p>` + tabla(r.items, r.neta, 'Ganancia sujeta a impuesto') + consulta('Ganancias sobre mi sueldo');
+          return `<p class="grande">${pesos(r.mensual)} por mes</p><p>Impuesto estimado del año: <b>${pesos(r.impuesto)}</b> (escala hasta el ${r.tramo}%). Sueldo en mano aproximado después de Ganancias: <b>${pesos(r.enMano)}</b>.</p>`
+            + tabla(r.items, r.neta, 'Ganancia sujeta a impuesto') + '<p>Promedio mensual: la retención real varía mes a mes según lo cobrado y el aguinaldo.</p>' + consulta('Ganancias sobre mi sueldo');
         },
         indemnizacion(v) {
           if (v.egreso <= v.ingreso) return '<p class="error">La fecha de despido tiene que ser posterior a la de ingreso.</p>';
