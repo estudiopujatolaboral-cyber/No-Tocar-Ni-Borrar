@@ -430,7 +430,7 @@
       }
       const hum = datos.humanas || [], jur = datos.juridicas || [];
       const todos = [...new Set([...hum, ...jur].map((x) => x.anio))].sort();
-      document.querySelector('#anios').textContent = todos.join(' y ');
+      document.querySelector('#anios').textContent = (todos.length > 1 ? todos.slice(0, -1).join(', ') + ' y ' + todos[todos.length - 1] : todos.join(''));
 
       // Escalas
       const dh = document.querySelector('#humanas');

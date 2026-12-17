@@ -1,6 +1,28 @@
 {
   "periodos": [
     {
+      "anio": 2026,
+      "minimo": 512200873.06,
+      "casaHabitacion": 1792703055.71,
+      "escala": [
+        {
+          "desde": 0.0,
+          "hasta": 70113662.07,
+          "fijo": 0.0,
+          "alicuota": 0.5,
+          "excedente": 0.0
+        },
+        {
+          "desde": 70113662.07,
+          "hasta": null,
+          "fijo": 350568.31,
+          "alicuota": 0.75,
+          "excedente": 70113662.07
+        }
+      ],
+      "cumplidores": []
+    },
+    {
       "anio": 2025,
       "minimo": 384728044.57,
       "casaHabitacion": 1346548155.99,
@@ -48,71 +70,6 @@
           "fijo": 153604.17,
           "alicuota": 0.5,
           "excedente": 114105948.16
-        }
-      ]
-    },
-    {
-      "anio": 2024,
-      "minimo": 292994964.89,
-      "casaHabitacion": 1025482377.13,
-      "escala": [
-        {
-          "desde": 0.0,
-          "hasta": 40107213.86,
-          "fijo": 0.0,
-          "alicuota": 0.5,
-          "excedente": 0.0
-        },
-        {
-          "desde": 40107213.86,
-          "hasta": 86898963.43,
-          "fijo": 200536.07,
-          "alicuota": 0.75,
-          "excedente": 40107213.86
-        },
-        {
-          "desde": 86898963.43,
-          "hasta": 240643283.28,
-          "fijo": 551474.19,
-          "alicuota": 1.0,
-          "excedente": 86898963.43
-        },
-        {
-          "desde": 240643283.28,
-          "hasta": null,
-          "fijo": 2088917.39,
-          "alicuota": 1.25,
-          "excedente": 240643283.28
-        }
-      ],
-      "cumplidores": [
-        {
-          "desde": 0.0,
-          "hasta": 40107213.86,
-          "fijo": 0.0,
-          "alicuota": 0.0,
-          "excedente": 0.0
-        },
-        {
-          "desde": 40107213.86,
-          "hasta": 86898963.43,
-          "fijo": 0.0,
-          "alicuota": 0.25,
-          "excedente": 40107213.86
-        },
-        {
-          "desde": 86898963.43,
-          "hasta": 240643283.28,
-          "fijo": 116979.37,
-          "alicuota": 0.5,
-          "excedente": 86898963.43
-        },
-        {
-          "desde": 240643283.28,
-          "hasta": null,
-          "fijo": 885700.97,
-          "alicuota": 0.75,
-          "excedente": 240643283.28
         }
       ]
     }

@@ -163,6 +163,32 @@
   ],
   "juridicas": [
     {
+      "anio": 2027,
+      "escala": [
+        {
+          "desde": 0.0,
+          "hasta": 177751748.19,
+          "fijo": 0.0,
+          "alicuota": 25,
+          "excedente": 0.0
+        },
+        {
+          "desde": 177751748.19,
+          "hasta": 1777517481.93,
+          "fijo": 44437937.05,
+          "alicuota": 30,
+          "excedente": 177751748.19
+        },
+        {
+          "desde": 1777517481.93,
+          "hasta": null,
+          "fijo": 524367657.17,
+          "alicuota": 35,
+          "excedente": 1777517481.93
+        }
+      ]
+    },
+    {
       "anio": 2026,
       "escala": [
         {
@@ -188,33 +214,6 @@
         }
       ],
       "pdf": "https://www.arca.gob.ar/gananciasYBienes/ganancias/personas-juridicas/determinacion/documentos/Ganancias-Escala-PJ-2026.pdf"
-    },
-    {
-      "anio": 2025,
-      "escala": [
-        {
-          "desde": 0.0,
-          "hasta": 101679575.26,
-          "fijo": 0.0,
-          "alicuota": 25,
-          "excedente": 0.0
-        },
-        {
-          "desde": 101679575.26,
-          "hasta": 1016795752.62,
-          "fijo": 25419893.82,
-          "alicuota": 30,
-          "excedente": 101679575.26
-        },
-        {
-          "desde": 1016795752.62,
-          "hasta": null,
-          "fijo": 299954747.02,
-          "alicuota": 35,
-          "excedente": 1016795752.62
-        }
-      ],
-      "pdf": "https://www.arca.gob.ar/gananciasYBienes/ganancias/personas-juridicas/determinacion/documentos/Ganancias-Escala-PJ-2025.pdf"
     }
   ]
 }

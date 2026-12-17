@@ -383,10 +383,12 @@
         destino.appendChild(el('p', 'Se aplica sobre el valor total de los bienes del país y del exterior que exceda el mínimo no imponible.', 'nota-tabla'));
         tablaEscala(destino, per.escala);
 
-        destino.appendChild(el('h3', 'Contribuyentes cumplidores', 'sub'));
-        destino.lastChild.style.textAlign = 'left';
-        destino.appendChild(el('p', 'Alícuotas para quienes califiquen como contribuyentes cumplidores y accedan al beneficio de reducción de la alícuota.', 'nota-tabla'));
-        tablaEscala(destino, per.cumplidores);
+        if (per.cumplidores && per.cumplidores.length) {
+          destino.appendChild(el('h3', 'Contribuyentes cumplidores', 'sub'));
+          destino.lastChild.style.textAlign = 'left';
+          destino.appendChild(el('p', 'Alícuotas para quienes califiquen como contribuyentes cumplidores y accedan al beneficio de reducción de la alícuota.', 'nota-tabla'));
+          tablaEscala(destino, per.cumplidores);
+        }
       });
     })();
   </script>
