@@ -449,7 +449,8 @@ var Calc = (function () {
     var c = cats[max.i];
     // Profesional que aporta jubilación y obra social a una caja profesional: paga solo el impuesto integrado.
     var cuota = d.caja ? c.impServicios : (venta ? c.totalVentas : c.totalServicios);
-    return { excluido: false, categoria: c.categoria, motivo: max.p, cuota: cuota, soloImpuesto: !!d.caja, tope: c.ingresos };
+    var imp = venta ? c.impVentas : c.impServicios;
+    return { excluido: false, categoria: c.categoria, motivo: max.p, cuota: cuota, soloImpuesto: !!d.caja, tope: c.ingresos, impuesto: imp, sipa: d.caja ? 0 : c.sipa, obraSocial: d.caja ? 0 : c.obraSocial };
   }
 
   /* 2. Intereses resarcitorios de ARCA: tasa diaria de cada tramo por los días de mora */
@@ -574,7 +575,7 @@ var Calc = (function () {
           if (!D.monotributo) return '<p class="error">No se pudieron cargar las categorías vigentes. Probá de nuevo más tarde.</p>';
           const r = Calc.monotributo(D.monotributo, { ingresos: Calc.num(v.ingresos), actividad: v.actividad, superficie: Calc.num(v.superficie), energia: Calc.num(v.energia), alquileres: Calc.num(v.alquileres), caja: v.actividad === 'profesional' && v.caja === 'si' });
           if (r.excluido) return `<p class="grande">Superás la última categoría</p><p>Por: ${r.motivo}. Con esos valores no podés seguir en el Monotributo y tendrías que pasar al Régimen General.</p>` + consulta('el pase al Régimen General');
-          return `<p class="grande">Categoría ${r.categoria}</p><p>Cuota mensual: <b>${pesos(r.cuota)}</b> ${r.soloImpuesto ? '(solo impuesto integrado: la jubilación y la obra social las aportás a tu caja profesional).' : '(impuesto integrado, jubilación y obra social).'}</p><p>Define la categoría: ${r.motivo}. Tope de ingresos de la categoría: ${pesos(r.tope)} al año. Valores vigentes desde el ${D.monotributo.vigencia}.</p>` + consulta('mi categoría de Monotributo');
+          return `<p class="grande">Categoría ${r.categoria}</p><p>Cuota mensual: <b>${pesos(r.cuota)}</b>${r.soloImpuesto ? ' (solo impuesto integrado: la jubilación y la obra social las aportás a tu caja profesional).' : ''}</p>` + tabla(r.soloImpuesto ? [['Impuesto integrado', r.impuesto]] : [['Impuesto integrado', r.impuesto], ['Aportes jubilatorios (SIPA)', r.sipa], ['Obra social', r.obraSocial]], r.cuota, 'Cuota mensual') + `<p>Define la categoría: ${r.motivo}. Tope de ingresos de la categoría: ${pesos(r.tope)} al año. Valores vigentes desde el ${D.monotributo.vigencia}.</p>` + consulta('mi categoría de Monotributo');
         },
         intereses(v) {
           if (!D['intereses-arca']) return '<p class="error">No se pudieron cargar las tasas de ARCA. Probá de nuevo más tarde.</p>';
