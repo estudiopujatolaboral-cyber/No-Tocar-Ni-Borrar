@@ -80,6 +80,7 @@
     .calc > p { margin:0 0 14px; color:var(--muted); font-size:.92rem; }
     .campos { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px 18px; }
     .campos label { display:flex; flex-direction:column; gap:5px; font-size:.84rem; font-weight:bold; color:var(--olive-dark); }
+    .campos label[hidden] { display:none; }
     .campos label.chk { flex-direction:row; align-items:center; gap:8px; font-weight:normal; color:var(--ink); }
     .campos input, .campos select { font:inherit; font-weight:normal; padding:9px 10px; border:1px solid #d8d6c6; border-radius:3px; background:#fff; color:var(--ink); }
     .campos input:focus, .campos select:focus { outline:2px solid var(--gold); border-color:var(--gold); }
@@ -237,7 +238,8 @@
         <p>Corresponde la categoría del parámetro que dé más alto. Superficie, energía y alquileres son opcionales: completalos solo si tenés local.</p>
         <div class="campos">
           <label>Ingresos brutos de los últimos 12 meses ($)<input name="ingresos" inputmode="decimal" required placeholder="Ej.: 15.000.000"></label>
-          <label>Actividad<select name="actividad"><option value="servicios">Servicios</option><option value="venta">Venta de cosas muebles</option></select></label>
+          <label>Actividad<select name="actividad"><option value="servicios">Servicios</option><option value="profesional">Servicios profesionales</option><option value="venta">Venta de cosas muebles</option></select></label>
+          <label data-solo-profesional hidden>¿Aportás jubilación y obra social a una caja profesional?<select name="caja"><option value="no">No</option><option value="si">Sí</option></select></label>
           <label>Superficie afectada (m²) · no cuenta en localidades de hasta 40.000 habitantes<input name="superficie" inputmode="decimal" placeholder="Opcional"></label>
           <label>Energía eléctrica de los últimos 12 meses (kWh)<input name="energia" inputmode="decimal" placeholder="Opcional"></label>
           <label>Alquileres de los últimos 12 meses ($)<input name="alquileres" inputmode="decimal" placeholder="Opcional"></label>
@@ -445,7 +447,9 @@ var Calc = (function () {
     var max = motivos.reduce(function (m, x) { return x.i > m.i ? x : m; }, motivos[0]);
     if (max.i >= cats.length) return { excluido: true, motivo: max.p };
     var c = cats[max.i];
-    return { excluido: false, categoria: c.categoria, motivo: max.p, cuota: venta ? c.totalVentas : c.totalServicios, tope: c.ingresos };
+    // Profesional que aporta jubilación y obra social a una caja profesional: paga solo el impuesto integrado.
+    var cuota = d.caja ? c.impServicios : (venta ? c.totalVentas : c.totalServicios);
+    return { excluido: false, categoria: c.categoria, motivo: max.p, cuota: cuota, soloImpuesto: !!d.caja, tope: c.ingresos };
   }
 
   /* 2. Intereses resarcitorios de ARCA: tasa diaria de cada tramo por los días de mora */
@@ -558,12 +562,19 @@ var Calc = (function () {
       document.querySelector('[data-calc="aguinaldo"] [name="semestre"]').value = hoy.getMonth() < 6 ? '1' : '2';
       document.querySelector('[data-calc="intereses"] [name="pago"]').value = hoy.toISOString().slice(0, 10);
 
+      const formMono = document.querySelector('[data-calc="monotributo"]');
+      const actividadMono = formMono.querySelector('[name="actividad"]');
+      const campoCaja = formMono.querySelector('[data-solo-profesional]');
+      const verCaja = () => { campoCaja.hidden = actividadMono.value !== 'profesional'; };
+      actividadMono.addEventListener('change', verCaja);
+      verCaja();
+
       const calcular = {
         monotributo(v) {
           if (!D.monotributo) return '<p class="error">No se pudieron cargar las categorías vigentes. Probá de nuevo más tarde.</p>';
-          const r = Calc.monotributo(D.monotributo, { ingresos: Calc.num(v.ingresos), actividad: v.actividad, superficie: Calc.num(v.superficie), energia: Calc.num(v.energia), alquileres: Calc.num(v.alquileres) });
+          const r = Calc.monotributo(D.monotributo, { ingresos: Calc.num(v.ingresos), actividad: v.actividad, superficie: Calc.num(v.superficie), energia: Calc.num(v.energia), alquileres: Calc.num(v.alquileres), caja: v.actividad === 'profesional' && v.caja === 'si' });
           if (r.excluido) return `<p class="grande">Superás la última categoría</p><p>Por: ${r.motivo}. Con esos valores no podés seguir en el Monotributo y tendrías que pasar al Régimen General.</p>` + consulta('el pase al Régimen General');
-          return `<p class="grande">Categoría ${r.categoria}</p><p>Cuota mensual: <b>${pesos(r.cuota)}</b> (impuesto integrado, jubilación y obra social).</p><p>Define la categoría: ${r.motivo}. Tope de ingresos de la categoría: ${pesos(r.tope)} al año. Valores vigentes desde el ${D.monotributo.vigencia}.</p>` + consulta('mi categoría de Monotributo');
+          return `<p class="grande">Categoría ${r.categoria}</p><p>Cuota mensual: <b>${pesos(r.cuota)}</b> ${r.soloImpuesto ? '(solo impuesto integrado: la jubilación y la obra social las aportás a tu caja profesional).' : '(impuesto integrado, jubilación y obra social).'}</p><p>Define la categoría: ${r.motivo}. Tope de ingresos de la categoría: ${pesos(r.tope)} al año. Valores vigentes desde el ${D.monotributo.vigencia}.</p>` + consulta('mi categoría de Monotributo');
         },
         intereses(v) {
           if (!D['intereses-arca']) return '<p class="error">No se pudieron cargar las tasas de ARCA. Probá de nuevo más tarde.</p>';
