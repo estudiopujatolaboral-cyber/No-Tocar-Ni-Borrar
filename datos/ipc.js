@@ -119,23 +119,24 @@ window.DATOS["ipc"] = {
     "2026-07": 12076.3937,
     "2026-08": 12276.766,
     "2026-09": 12514.1508,
-    "2026-10": 12785.9321
+    "2026-10": 12785.9321,
+    "2026-11": 12980.678
   },
   "rubros": {
-    "periodo": "2026-10",
+    "periodo": "2026-11",
     "divisiones": [
-      { "nombre": "Alimentos y bebidas no alcohólicas", "mensual": 2, "interanual": 34.6 },
-      { "nombre": "Bebidas alcohólicas y tabaco", "mensual": 0.8, "interanual": 20.6 },
-      { "nombre": "Prendas de vestir y calzado", "mensual": 2.2, "interanual": 10 },
-      { "nombre": "Vivienda, agua, electricidad, gas y otros combustibles", "mensual": 4.2, "interanual": 51.1 },
-      { "nombre": "Equipamiento y mantenimiento del hogar", "mensual": 1.4, "interanual": 23.5 },
-      { "nombre": "Salud", "mensual": 1.7, "interanual": 33.1 },
-      { "nombre": "Transporte", "mensual": 2.1, "interanual": 34.4 },
-      { "nombre": "Comunicación", "mensual": 2, "interanual": 36.9 },
-      { "nombre": "Recreación y cultura", "mensual": 3.3, "interanual": 34.3 },
-      { "nombre": "Educación", "mensual": 1.3, "interanual": 39.4 },
-      { "nombre": "Restaurantes y hoteles", "mensual": 1.5, "interanual": 33.6 },
-      { "nombre": "Bienes y servicios varios", "mensual": 2.3, "interanual": 32.3 }
+      { "nombre": "Alimentos y bebidas no alcohólicas", "mensual": 0.1, "interanual": 31.1 },
+      { "nombre": "Bebidas alcohólicas y tabaco", "mensual": 0.6, "interanual": 19.9 },
+      { "nombre": "Prendas de vestir y calzado", "mensual": 1.4, "interanual": 11 },
+      { "nombre": "Vivienda, agua, electricidad, gas y otros combustibles", "mensual": 3.5, "interanual": 51.3 },
+      { "nombre": "Equipamiento y mantenimiento del hogar", "mensual": 2.6, "interanual": 25.2 },
+      { "nombre": "Salud", "mensual": 2, "interanual": 32.6 },
+      { "nombre": "Transporte", "mensual": 1.5, "interanual": 32.4 },
+      { "nombre": "Comunicación", "mensual": 2.1, "interanual": 36.1 },
+      { "nombre": "Recreación y cultura", "mensual": 2.7, "interanual": 34.7 },
+      { "nombre": "Educación", "mensual": 1.8, "interanual": 38.8 },
+      { "nombre": "Restaurantes y hoteles", "mensual": 1.7, "interanual": 32.6 },
+      { "nombre": "Bienes y servicios varios", "mensual": 1.9, "interanual": 31.4 }
     ]
   }
 };
