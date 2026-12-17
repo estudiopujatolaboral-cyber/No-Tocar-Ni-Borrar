@@ -662,6 +662,11 @@ var Calc = (function () {
       };
 
       document.querySelectorAll('form.calc').forEach((form) => {
+        // Enter calcula desde cualquier campo (también desde las listas y casillas, que solas no lo hacen)
+        form.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter' || e.isComposing || e.target.tagName === 'BUTTON') return;
+          if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') { e.preventDefault(); form.requestSubmit(); }
+        });
         form.addEventListener('submit', (e) => {
           e.preventDefault();
           const valores = Object.fromEntries(new FormData(form));
