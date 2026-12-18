@@ -17,7 +17,9 @@
     a { color: inherit; }
     .topbar-icons { display: flex; align-items: center; justify-content: flex-end; gap: 15px; margin-left: auto; }
     .topbar-icons img { display: block; object-fit: contain; width: 22px; height: 27px; }
-    .topbar-icons .email-icon { width: 30px; height: 24px; }
+    .topbar-icons .email-link { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; color: #fff; border-radius: 5px; }
+    .topbar-icons .email-icon { display: block; width: 25px; height: 25px; }
+    .topbar-icons .email-link:hover, .topbar-icons .email-link:focus-visible { background: rgba(255,255,255,.12); outline: 2px solid #e5d98c; outline-offset: 2px; }
     .topbar-icons .instagram-link { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; color: #fff; border-radius: 5px; }
     .topbar-icons .instagram-link svg { display: block; width: 25px; height: 25px; }
     .topbar-icons .instagram-link:hover, .topbar-icons .instagram-link:focus-visible { background: rgba(255,255,255,.12); outline: 2px solid #e5d98c; outline-offset: 2px; }
@@ -36,7 +38,8 @@
     @media (max-width: 600px) {
       .topbar-icons { margin-left: auto; gap: 11px; }
       .topbar-icons img { width: 18px; height: 23px; }
-      .topbar-icons .email-icon { width: 25px; height: 20px; }
+      .topbar-icons .email-link { width: 25px; height: 25px; }
+      .topbar-icons .email-icon { width: 22px; height: 22px; }
       .topbar-icons .instagram-link { width: 25px; height: 25px; }
       .topbar-icons .instagram-link svg { width: 22px; height: 22px; }
       .phone-trigger { width: 25px; height: 25px; }
