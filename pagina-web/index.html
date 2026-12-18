@@ -104,7 +104,21 @@
             <a href="servicios/opcion-3.html">¿Por qué contratarnos?</a>
           </div>
         </div>
-        <a href="novedades/index.html">Novedades</a>
+        <div class="nav-dropdown" id="vencimientos-nav-dropdown">
+          <a class="nav-dropdown-trigger" href="vencimientos/mis-vencimientos.html" aria-haspopup="true" aria-expanded="false">Vencimientos <span aria-hidden="true"></span></a>
+          <div class="nav-dropdown-menu" aria-label="Vencimientos">
+            <a href="vencimientos/mis-vencimientos.html"><b>Mis vencimientos del mes</b></a>
+            <a href="vencimientos/autonomos.html">Autónomos</a>
+            <a href="vencimientos/monotributo.html">Monotributo</a>
+            <a href="vencimientos/iva.html">IVA | Libro IVA Digital</a>
+            <a href="vencimientos/convenio-multilateral.html">Convenio Multilateral | Ingresos Brutos</a>
+            <a href="vencimientos/servicio-domestico.html">Cargas Sociales | Servicio Doméstico</a>
+            <a href="vencimientos/relacion-dependencia.html">Cargas Sociales | Relación de Dependencia</a>
+            <a href="vencimientos/ganancias-humanas.html">Ganancias | Personas Humanas</a>
+            <a href="vencimientos/ganancias-juridicas.html">Ganancias | Personas Jurídicas</a>
+            <a href="vencimientos/retenciones-sicore.html">Retenciones | SICORE</a>
+          </div>
+        </div>
         <div class="nav-dropdown" id="datos-nav-dropdown">
           <a class="nav-dropdown-trigger" href="datos-utiles/index.html" aria-haspopup="true" aria-expanded="false">Datos Útiles <span aria-hidden="true"></span></a>
           <div class="nav-dropdown-menu" aria-label="Opciones de Datos Útiles">
@@ -119,21 +133,6 @@
                 <a href="datos-utiles/comparacion-indices.html">Comparación Índices</a>
               </div>
             </div>
-            <div class="nav-submenu">
-              <a class="nav-submenu-trigger" role="button" tabindex="0" style="cursor:pointer" aria-haspopup="true" aria-expanded="false">Vencimientos</a>
-              <div class="nav-flyout" aria-label="Vencimientos">
-                <a href="vencimientos/mis-vencimientos.html"><b>Mis vencimientos del mes</b></a>
-                <a href="vencimientos/autonomos.html">Autónomos</a>
-                <a href="vencimientos/monotributo.html">Monotributo</a>
-                <a href="vencimientos/iva.html">IVA | Libro IVA Digital</a>
-                <a href="vencimientos/convenio-multilateral.html">Convenio Multilateral | Ingresos Brutos</a>
-                <a href="vencimientos/servicio-domestico.html">Cargas Sociales | Servicio Doméstico</a>
-                <a href="vencimientos/relacion-dependencia.html">Cargas Sociales | Relación de Dependencia</a>
-                <a href="vencimientos/ganancias-humanas.html">Ganancias | Personas Humanas</a>
-                <a href="vencimientos/ganancias-juridicas.html">Ganancias | Personas Jurídicas</a>
-                <a href="vencimientos/retenciones-sicore.html">Retenciones | SICORE</a>
-              </div>
-            </div>
             <a href="datos-utiles/feriados.html">Feriados</a>
             <a href="datos-utiles/categorias-monotributo.html">Categorías de Monotributo</a>
             <a href="datos-utiles/tabla-autonomos.html">Tabla de Autónomos</a>
@@ -146,6 +145,7 @@
           </div>
         </div>
         <a href="calculadoras/index.html">Calculadoras</a>
+        <a href="novedades/index.html">Novedades</a>
         <a href="contacto/index.html">Contacto</a>
       </nav>
     </div>
@@ -352,6 +352,7 @@
     const dropdowns = [
       document.querySelector('#estudio-nav-dropdown'),
       document.querySelector('#servicios-nav-dropdown'),
+      document.querySelector('#vencimientos-nav-dropdown'),
       document.querySelector('#datos-nav-dropdown')
     ];
     dropdowns.forEach((dropdown) => {
