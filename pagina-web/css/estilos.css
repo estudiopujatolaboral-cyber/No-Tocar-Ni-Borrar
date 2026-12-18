@@ -244,6 +244,7 @@ html[data-theme="dark"] .menu-toggle { background: #24261e; color: var(--ink); b
 html[data-theme="dark"] .brand img { border-color: #4a4c3e; }
 /* Modo oscuro: logo con los colores invertidos (fondo claro y pluma dorada) */
 html[data-theme="dark"] img[src$="img/logo.png"] { content: url("../img/logo-oscuro.png"); }
+html[data-theme="dark"] img[src$="img/logo-estudio.png"] { content: url("../img/logo-estudio-oscuro.png"); }
 html[data-theme="dark"] .phone-dropdown, html[data-theme="dark"] .phone-dropdown::before { background: #24261e; border-color: var(--line); color: var(--ink); }
 html[data-theme="dark"] .phone-dropdown a { color: var(--ink); }
 html[data-theme="dark"] .phone-dropdown a:hover { background: #2f3127; color: #d8cf88; }
