@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Calculadoras gratuitas: categoría de Monotributo, intereses de ARCA por pago fuera de término, aguinaldo, vacaciones, sueldo en mano, Ganancias e indemnización por despido. Estudio José A. Quacquarini y Asoc.">
+  <meta name="description" content="Calculadoras gratuitas: categoría de Monotributo, intereses de ARCA por pago fuera de término, actualización por inflación, aguinaldo, vacaciones, sueldo en mano, Ganancias e indemnización por despido. Estudio José A. Quacquarini y Asoc.">
   <link rel="canonical" href="https://estudioquacquarini.com.ar/calculadoras/">
   <meta property="og:locale" content="es_AR">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Estudio José A. Quacquarini y Asoc.">
   <meta property="og:title" content="Calculadoras | Estudio José A. Quacquarini y Asoc.">
-  <meta property="og:description" content="Calculadoras gratuitas: categoría de Monotributo, intereses de ARCA por pago fuera de término, aguinaldo, vacaciones, sueldo en mano, Ganancias e indemnización por despido. Estudio José A. Quacquarini y Asoc.">
+  <meta property="og:description" content="Calculadoras gratuitas: categoría de Monotributo, intereses de ARCA por pago fuera de término, actualización por inflación, aguinaldo, vacaciones, sueldo en mano, Ganancias e indemnización por despido. Estudio José A. Quacquarini y Asoc.">
   <meta property="og:url" content="https://estudioquacquarini.com.ar/calculadoras/">
   <meta property="og:image" content="https://estudioquacquarini.com.ar/img/logo.png">
   <meta property="og:image:alt" content="Logo del Estudio José A. Quacquarini y Asoc.">
@@ -213,7 +213,7 @@
       <div class="hero-inner">
         <span class="eyebrow">Estudio contable · Desde 1998</span>
         <h1>Calculadoras</h1>
-        <p>Hacé tus cuentas en un minuto: Monotributo, intereses de ARCA, aguinaldo, vacaciones, sueldo en mano, indemnización y Ganancias. Con los valores oficiales vigentes.</p>
+        <p>Hacé tus cuentas en un minuto: Monotributo, intereses de ARCA, actualización por inflación, aguinaldo, vacaciones, sueldo en mano, indemnización y Ganancias. Con los valores oficiales vigentes.</p>
       </div>
     </section>
 
@@ -226,6 +226,7 @@
       <nav class="indice-calc" aria-label="Calculadoras">
         <a href="#monotributo"><b>Categoría de Monotributo</b><span>Qué categoría te corresponde y cuánto pagás</span></a>
         <a href="#intereses"><b>Intereses de ARCA</b><span>Cuánto pagás por pagar después del vencimiento</span></a>
+        <a href="#inflacion"><b>Actualizar por inflación</b><span>Cuánto vale hoy un monto de otra fecha</span></a>
         <a href="#aguinaldo"><b>Aguinaldo</b><span>Medio aguinaldo completo o proporcional</span></a>
         <a href="#vacaciones"><b>Vacaciones</b><span>Días que te corresponden y cuánto cobrás</span></a>
         <a href="#neto"><b>Sueldo en mano</b><span>Del sueldo bruto al neto</span></a>
@@ -255,6 +256,18 @@
           <label>Importe adeudado ($)<input name="importe" inputmode="decimal" required placeholder="Ej.: 250.000"></label>
           <label>Fecha de vencimiento<input name="vto" type="date" required></label>
           <label>Fecha de pago<input name="pago" type="date" required></label>
+        </div>
+        <button class="calcular" type="submit">Calcular</button>
+        <div class="resultado" hidden aria-live="polite"></div>
+      </form>
+
+      <h2 class="titulo-seccion" id="inflacion">Actualizar un monto por inflación</h2>
+      <form class="calc" data-calc="inflacion">
+        <p>Lleva un importe de un mes a otro con el Índice de Precios al Consumidor (IPC) del INDEC. Sirve para alquileres, deudas, presupuestos u honorarios. El índice se actualiza solo cada mes.</p>
+        <div class="campos">
+          <label>Importe ($)<input name="importe" inputmode="decimal" required placeholder="Ej.: 500.000"></label>
+          <label>Mes del importe<select name="desde"></select></label>
+          <label>Actualizar a<select name="hasta"></select></label>
         </div>
         <button class="calcular" type="submit">Calcular</button>
         <div class="resultado" hidden aria-live="polite"></div>
@@ -418,6 +431,7 @@
     <script src="../../datos/monotributo.js"></script>
   <script src="../../datos/intereses-arca.js"></script>
   <script src="../../datos/ganancias.js"></script>
+  <script src="../../datos/ipc.js"></script>
   <script>
 /* Calculadoras del estudio: lógica pura (sin pantalla), para poder probarla */
 /* Calculadoras del estudio: lógica pura (sin pantalla), para poder probarla */
@@ -575,6 +589,16 @@ var Calc = (function () {
       const WA = 'https://wa.me/5493464697225?text=';
       const consulta = (tema) => `<p class="consulta">¿Querés que lo revisemos para tu caso? <a href="${WA + encodeURIComponent('Hola, quiero consultar sobre ' + tema + '.')}" target="_blank" rel="noopener noreferrer">Escribinos por WhatsApp</a>.</p>`;
       const tabla = (filas, total, etiqueta = 'Total') => `<table><tbody>${filas.map((f) => `<tr><td>${f[0]}${f[2] ? ` <small>(${f[2]})</small>` : ''}</td><td class="num">${pesos(f[1])}</td></tr>`).join('')}${total != null ? `<tr class="total"><td>${etiqueta}</td><td class="num">${pesos(total)}</td></tr>` : ''}</tbody></table>`;
+      // Meses con IPC publicado, del más nuevo al más viejo
+      const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      const mesTxt = (k) => { const [a, m] = k.split('-'); return MESES[+m - 1] + ' ' + a; };
+      const ipcNivel = (D.ipc && D.ipc.nivel) || {};
+      const mesesIpc = Object.keys(ipcNivel).sort().reverse();
+      const selDesde = document.querySelector('[data-calc="inflacion"] [name="desde"]');
+      const selHasta = document.querySelector('[data-calc="inflacion"] [name="hasta"]');
+      mesesIpc.forEach((k) => { selDesde.add(new Option(mesTxt(k), k)); selHasta.add(new Option(mesTxt(k), k)); });
+      if (mesesIpc.length > 12) selDesde.value = mesesIpc[12]; // por defecto: hace un año
+
       const selAnio = document.querySelector('[data-calc="ganancias"] [name="anio"]');
       ((D.ganancias && D.ganancias.humanas) || []).forEach((x) => selAnio.add(new Option(x.anio, x.anio)));
       const anioInput = document.querySelector('[data-calc="aguinaldo"] [name="anio"]');
@@ -616,6 +640,16 @@ var Calc = (function () {
       verCaja();
 
       const calcular = {
+        inflacion(v) {
+          if (!mesesIpc.length) return '<p class="error">No se pudo cargar el índice de inflación. Probá de nuevo más tarde.</p>';
+          const imp = Calc.num(v.importe), a = ipcNivel[v.desde], b = ipcNivel[v.hasta];
+          const coef = b / a, nuevo = Math.round(imp * coef * 100) / 100, varPct = (coef - 1) * 100;
+          const pct = (n) => n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' %';
+          return `<p class="grande">${pesos(nuevo)}</p><p>${pesos(imp)} de ${mesTxt(v.desde)} equivalen a <b>${pesos(nuevo)}</b> de ${mesTxt(v.hasta)}.</p>`
+            + tabla([['Importe original', imp], ['Actualización', nuevo - imp, (v.hasta >= v.desde ? '+' : '') + pct(varPct)]], nuevo, 'Importe actualizado')
+            + `<p>Variación del IPC (INDEC, nivel general) entre ${mesTxt(v.desde)} y ${mesTxt(v.hasta)}: <b>${pct(varPct)}</b>. Último índice publicado: ${mesTxt(mesesIpc[0])}.</p>`
+            + consulta('la actualización de un monto por inflación');
+        },
         monotributo(v) {
           if (!D.monotributo) return '<p class="error">No se pudieron cargar las categorías vigentes. Probá de nuevo más tarde.</p>';
           const r = Calc.monotributo(D.monotributo, { ingresos: Calc.num(v.ingresos), actividad: v.actividad, superficie: Calc.num(v.superficie), energia: Calc.num(v.energia), alquileres: Calc.num(v.alquileres), caja: v.actividad === 'profesional' && v.caja === 'si' });

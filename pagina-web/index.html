@@ -23,6 +23,25 @@
     a.service-card .ver-mas { margin-top: auto; padding-top: 16px; color: var(--olive-dark); font-weight: 700; font-size: .88rem; }
     a.service-card:hover .ver-mas, a.service-card:focus-visible .ver-mas { text-decoration: underline; }
   </style>
+  <style>
+    /* Inicio: próximos vencimientos y datos actualizados */
+    .novedades-inicio { padding: 46px 22px 10px; }
+    .novedades-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+    .nov-card { background: var(--white); border: 1px solid var(--line); border-top: 4px solid var(--olive); border-radius: 6px; padding: 22px 24px; }
+    .nov-card h2 { margin: 4px 0 14px; font-size: 1.35rem; color: var(--olive-dark); }
+    .nov-card .eyebrow { color: var(--olive-dark); }
+    .nov-card ul { list-style: none; margin: 0; padding: 0; }
+    .nov-card li { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: .95rem; color: var(--ink); }
+    .nov-card li:last-child { border-bottom: 0; }
+    .nov-card .fecha { display: inline-block; min-width: 92px; font-weight: 700; color: var(--olive-dark); }
+    .nov-card .hoy { background: var(--olive); color: #fff; border-radius: 3px; padding: 1px 6px; font-size: .75rem; margin-left: 4px; }
+    .nov-card small { color: var(--muted); }
+    .nov-card li a { color: var(--ink); text-decoration: none; }
+    .nov-card li a:hover { text-decoration: underline; }
+    .nov-card .nuevo { background: #e4dca2; color: #3d3e1f; border-radius: 3px; padding: 1px 6px; font-size: .72rem; font-weight: 700; margin-right: 6px; text-transform: uppercase; }
+    .nov-card .ver-mas { display: inline-block; margin-top: 12px; font-weight: 700; color: var(--olive-dark); }
+    .nov-card .vacio { color: var(--muted); }
+  </style>
 </head>
 <body>
   <div class="topbar">
@@ -152,6 +171,22 @@
         <div class="value"><strong>Atención personalizada</strong><span>Cercanía y compromiso</span></div>
       </div>
     </div>
+
+    <section class="novedades-inicio" aria-label="Próximos vencimientos y datos actualizados">
+      <div class="container novedades-grid">
+        <div class="nov-card">
+          <span class="eyebrow">Próximos 7 días</span>
+          <h2>Vencimientos</h2>
+          <ul id="prox-venc"><li class="vacio">Cargando…</li></ul>
+          <a class="ver-mas" href="vencimientos/mis-vencimientos.html">Ver mis vencimientos según mi CUIT →</a>
+        </div>
+        <div class="nov-card" id="card-avisos">
+          <span class="eyebrow">Novedades</span>
+          <h2>Datos actualizados</h2>
+          <ul id="avisos"><li class="vacio">Cargando…</li></ul>
+        </div>
+      </div>
+    </section>
 
     <section class="content" id="estudio">
       <div class="container about-grid">
@@ -371,6 +406,114 @@
         phoneTrigger.focus();
       }
     });
+  </script>
+  <script src="../datos/vencimientos.js"></script>
+  <script src="../datos/convenio.js"></script>
+  <script src="../datos/monotributo.js"></script>
+  <script src="../datos/autonomos.js"></script>
+  <script src="../datos/intereses-arca.js"></script>
+  <script src="../datos/ipc.js"></script>
+  <script src="../datos/bienes-personales.js"></script>
+  <script src="../datos/ganancias.js"></script>
+  <script src="../datos/iibb-santafe.js"></script>
+  <script>
+    // Inicio: vencimientos de los próximos 7 días y avisos de datos que cambiaron hace poco.
+    // Todo sale de los archivos de datos/ que se actualizan solos: no hay que tocar nada a mano.
+    (function () {
+      const D = window.DATOS || {};
+      const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const deIso = (t) => { const [a, m, d] = t.split('-').map(Number); return new Date(a, m - 1, d); };
+      const deDMA = (t) => { const [d, m, a] = String(t).split('/').map(Number); return new Date(a, m - 1, d); };
+      const dias = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+      const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+      const hoyIso = iso(hoy);
+      const hasta = new Date(hoy); hasta.setDate(hasta.getDate() + 7);
+      const hastaIso = iso(hasta);
+      const corta = (d) => dias[d.getDay()] + ' ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+      const enlace = { 'IVA': 'vencimientos/iva.html', 'Monotributo': 'vencimientos/monotributo.html', 'Autónomos': 'vencimientos/autonomos.html', 'Ganancias': 'vencimientos/ganancias-humanas.html', 'Bienes Personales': 'vencimientos/ganancias-humanas.html', 'Empleadores': 'vencimientos/relacion-dependencia.html', 'Casas Particulares': 'vencimientos/servicio-domestico.html', 'Convenio Multilateral': 'vencimientos/convenio-multilateral.html' };
+      const linkDe = (imp) => { const k = Object.keys(enlace).find((x) => imp.startsWith(x)); return k ? enlace[k] : 'vencimientos/mis-vencimientos.html'; };
+
+      // --- Próximos vencimientos ---
+      const items = [];
+      const agregar = (imp, det, grupos) => Object.entries(grupos || {}).forEach(([g, f]) => {
+        if (f >= hoyIso && f <= hastaIso) items.push({ f, imp, det, g });
+      });
+      Object.entries(D.vencimientos || {}).forEach(([clave, porMes]) => {
+        const [imp, det] = clave.split(' | ');
+        Object.values(porMes || {}).forEach((grupos) => agregar(imp, det, grupos));
+      });
+      const conv = D.convenio || {};
+      Object.values(conv.anticipos || {}).forEach((grupos) => agregar('Convenio Multilateral (SIFERE)', 'Anticipo mensual de Ingresos Brutos', grupos));
+      Object.values(conv.anual || {}).forEach((f) => agregar('Convenio Multilateral (SIFERE)', 'Declaración jurada anual', { Todos: f }));
+      // Se juntan las terminaciones del mismo impuesto en el mismo día
+      const porDia = {};
+      items.forEach((x) => {
+        const k = x.f + '|' + x.imp + '|' + x.det;
+        (porDia[k] = porDia[k] || { ...x, gs: [] }).gs.push(x.g);
+      });
+      const lista = Object.values(porDia).sort((a, b) => a.f.localeCompare(b.f) || a.imp.localeCompare(b.imp));
+      const ulV = document.querySelector('#prox-venc');
+      ulV.innerHTML = lista.length ? lista.map((x) => {
+        const term = x.gs.includes('Todos') ? 'todas las terminaciones' : 'CUIT terminado en ' + x.gs.join(', ').replace(/-/g, '·');
+        return `<li><span class="fecha">${corta(deIso(x.f))}${x.f === hoyIso ? '<span class="hoy">HOY</span>' : ''}</span> <a href="${linkDe(x.imp)}"><b>${esc(x.imp)}</b> · ${esc(x.det)}</a><br><small>${esc(term)}</small></li>`;
+      }).join('') : '<li class="vacio">No hay vencimientos nacionales en los próximos 7 días.</li>';
+
+      // --- Datos actualizados (se muestran durante 45 días desde que cambian) ---
+      const avisos = [];
+      const reciente = (d, diasMax = 45) => d && !isNaN(d) && d <= new Date(hoy.getTime() + 20 * 864e5) && (hoy - d) / 864e5 <= diasMax;
+      const fechaTxt = (d) => d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+      const aviso = (d, txt, href) => avisos.push({ d, txt, href });
+
+      const aut = D.autonomos && D.autonomos.periodos && D.autonomos.periodos[0];
+      if (aut) { const d = deDMA(aut.vigencia); if (reciente(d)) aviso(d, 'Nuevos aportes de autónomos desde el ' + fechaTxt(d), 'datos-utiles/tabla-autonomos.html'); }
+
+      const mono = D.monotributo;
+      if (mono && mono.vigencia) { const d = deDMA(mono.vigencia); if (reciente(d, 60)) aviso(d, 'Nuevas categorías y cuotas de Monotributo desde el ' + fechaTxt(d), 'datos-utiles/categorias-monotributo.html'); }
+
+      const tasas = (D['intereses-arca'] && D['intereses-arca'].tasas) || [];
+      if (tasas.length) {
+        const t = tasas.reduce((a, b) => (a.desde > b.desde ? a : b));
+        const d = deIso(t.desde);
+        if (reciente(d)) aviso(d, 'Nueva tasa de interés de ARCA: ' + String(t.resarcMes).replace('.', ',') + ' % mensual desde el ' + fechaTxt(d), 'calculadoras/index.html#intereses');
+      }
+
+      const ipc = D.ipc && D.ipc.nivel;
+      if (ipc) {
+        const ms = Object.keys(ipc).sort(), ult = ms[ms.length - 1], ant = ms[ms.length - 2];
+        const [a, m] = ult.split('-').map(Number);
+        const publicado = new Date(a, m, 15); // el INDEC lo publica a mediados del mes siguiente
+        if (reciente(publicado, 35)) {
+          const v = (ipc[ult] / ipc[ant] - 1) * 100;
+          aviso(publicado, 'Inflación de ' + meses[m - 1] + ' ' + a + ': ' + v.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' % (INDEC)', 'datos-utiles/inflacion.html');
+        }
+      }
+
+      const bp = D['bienes-personales'] && D['bienes-personales'].periodos && D['bienes-personales'].periodos[0];
+      // El período nuevo de Bienes Personales sale a fin de año: se avisa de noviembre a marzo
+      if (bp && ((bp.anio === hoy.getFullYear() && hoy.getMonth() >= 10) || (bp.anio === hoy.getFullYear() - 1 && hoy.getMonth() <= 2)))
+        aviso(new Date(bp.anio, 11, 1), 'Bienes Personales: mínimo no imponible y escala del período ' + bp.anio, 'datos-utiles/tabla-bienes-personales.html');
+
+      const pj = D.ganancias && D.ganancias.juridicas && D.ganancias.juridicas[0];
+      if (pj && (pj.anio > hoy.getFullYear() || (pj.anio === hoy.getFullYear() && hoy.getMonth() <= 1)))
+        aviso(new Date(pj.anio - 1, 11, 1), 'Ganancias sociedades: nueva escala para ejercicios iniciados en ' + pj.anio, 'datos-utiles/tabla-ganancias.html');
+
+      const gh = D.ganancias && D.ganancias.humanas && D.ganancias.humanas[0];
+      if (gh && gh.anio === hoy.getFullYear() && hoy.getMonth() >= 6 && hoy.getMonth() <= 8)
+        aviso(new Date(gh.anio, 6, 20), 'Ganancias personas humanas: escala y deducciones ' + gh.anio, 'datos-utiles/tabla-ganancias.html');
+
+      const ib = D['iibb-santafe'] && D['iibb-santafe'].vigente;
+      if (ib && ib.periodo) {
+        const mm = /(primer|segundo)\s+semestre\s+(\d{4})/i.exec(ib.periodo);
+        if (mm) { const d = new Date(+mm[2], /primer/i.test(mm[1]) ? 0 : 6, 1); if (reciente(d, 45)) aviso(d, 'IIBB Santa Fe (Régimen Simplificado): cuotas del ' + ib.periodo.toLowerCase(), 'datos-utiles/regimen-iibb.html'); }
+      }
+
+      avisos.sort((a, b) => b.d - a.d);
+      const ulA = document.querySelector('#avisos');
+      if (avisos.length) ulA.innerHTML = avisos.map((x) => `<li><span class="nuevo">Nuevo</span><a href="${x.href}">${esc(x.txt)}</a></li>`).join('');
+      else document.querySelector('#card-avisos').hidden = true; // sin novedades recientes no se muestra el recuadro
+    })();
   </script>
 </body>
 </html>
