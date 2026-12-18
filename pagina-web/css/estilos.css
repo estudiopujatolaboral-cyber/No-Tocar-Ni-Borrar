@@ -53,6 +53,10 @@
     nav { display: flex; align-items: center; gap: clamp(12px, 1.5vw, 20px); }
     /* En computadoras el logo y el nombre del estudio mantienen su tamaño aunque la barra tenga más opciones */
     @media (min-width: 1280px) { .header-inner { max-width: 1280px; } .brand { flex-shrink: 0; } .brand-name { max-width: 335px; } }
+    /* Pantallas medianas (notebooks): la barra se compacta un poco para no achicar el nombre del estudio */
+    @media (min-width: 901px) and (max-width: 1279px) { .header-inner { gap: 16px; } nav { gap: 9px; } nav a, .nav-dropdown > .nav-dropdown-trigger { font-size: .8rem; } .nav-dropdown-trigger span { margin-left: 0; } .nav-dropdown > .nav-dropdown-trigger { gap: 4px; } }
+    /* En pantallas medianas "Inicio" se oculta de la barra: el logo ya lleva al inicio */
+    @media (min-width: 901px) and (max-width: 1150px) { #main-nav > a:first-child { display: none; } }
     nav a { text-decoration: none; font-size: .91rem; font-weight: 600; color: #3c3e32; padding: 9px 0; }
     nav a:hover { color: var(--olive); }
     .nav-dropdown { position: relative; display: inline-flex; align-items: center; }
