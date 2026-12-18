@@ -50,7 +50,9 @@
     .brand-name { line-height: 1.2; }
     .brand-name strong { display: block; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1rem, 2vw, 1.38rem); font-weight: 600; }
     .brand-name span { display: block; color: var(--olive-dark); text-transform: uppercase; letter-spacing: .12em; font-size: .68rem; margin-top: 5px; }
-    nav { display: flex; align-items: center; gap: clamp(12px, 2vw, 26px); }
+    nav { display: flex; align-items: center; gap: clamp(12px, 1.5vw, 20px); }
+    /* En computadoras el logo y el nombre del estudio mantienen su tamaño aunque la barra tenga más opciones */
+    @media (min-width: 1280px) { .header-inner { max-width: 1280px; } .brand { flex-shrink: 0; } .brand-name { max-width: 335px; } }
     nav a { text-decoration: none; font-size: .91rem; font-weight: 600; color: #3c3e32; padding: 9px 0; }
     nav a:hover { color: var(--olive); }
     .nav-dropdown { position: relative; display: inline-flex; align-items: center; }
